@@ -1,0 +1,704 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#17130f">
+<title>Morse Pi</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23b8872f'/%3E%3Ccircle cx='9' cy='16' r='2.6' fill='%2317130f'/%3E%3Crect x='14' y='13.5' width='10' height='5' rx='2.5' fill='%2317130f'/%3E%3C/svg%3E">
+<style>
+:root{
+  --bake:#1d1814; --plate:#bfa974; --text:#d9c9a0; --mute:#928566;
+  --amber:#ffb347; --amber-d:#a65f00; --paper:#eadfc0; --pen:#2a2017; --red:#c8452d; --green:#78c25f;
+  --brass:linear-gradient(180deg,#f0d791,#c99a3b 50%,#a97a26 52%,#d9b361);
+  --sans:Bahnschrift,"DIN Alternate","DIN Condensed","Roboto Condensed","Segoe UI",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono",Menlo,Consolas,"Courier New",monospace;
+  --type:"Courier New",Courier,ui-monospace,monospace;
+  --screw:radial-gradient(circle,#ecd7a0 0 20%,#8a6a2a 50%,#2a1c0a 68%,transparent 72%);
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:#120c07}
+body{margin:0;min-height:100dvh;color:var(--text);font:16px/1.5 var(--sans);
+  background:radial-gradient(130% 70% at 50% 0,#3d2816,transparent 70%),
+             repeating-linear-gradient(90deg,#22160d 0 3px,#2a1b10 3px 8px,#1f140b 8px 10px),#22160d}
+button,input,textarea{font:inherit;color:inherit}
+
+/* ---- chassis ---- */
+.chassis{position:relative;max-width:560px;margin:12px auto;border-radius:16px;border:1px solid #000;
+  background:linear-gradient(180deg,#27211b,#171310);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 3px #46301a,0 0 0 4px #0b0703,0 22px 44px rgba(0,0,0,.65)}
+.chassis::before{content:"";position:absolute;inset:7px;pointer-events:none;
+  background:var(--screw) left top/12px 12px no-repeat,var(--screw) right top/12px 12px no-repeat,
+             var(--screw) left bottom/12px 12px no-repeat,var(--screw) right bottom/12px 12px no-repeat}
+header{display:flex;align-items:center;gap:10px;padding:22px 20px 14px}
+h1{flex:1;margin:0;font:700 17px/1 var(--sans);letter-spacing:.3em;text-transform:uppercase;text-indent:.3em;text-align:center;
+  padding:10px 14px;border-radius:4px;color:#3a2608;text-shadow:0 1px 0 rgba(255,255,255,.4);
+  background:var(--brass);border:1px solid #3a2608;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 2px 4px rgba(0,0,0,.6)}
+.knob{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;border:1px solid #2b1d08;cursor:pointer;padding:0;
+  font:700 20px/1 var(--sans);color:#3a2608;text-shadow:0 1px 0 rgba(255,255,255,.4);
+  background:radial-gradient(circle at 35% 28%,#fbe7ac,#c99a3b 55%,#8a5f1c);
+  box-shadow:0 3px 0 #4a3210,0 5px 8px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.5)}
+.knob:active{transform:translateY(2px);box-shadow:0 1px 0 #4a3210,0 2px 4px rgba(0,0,0,.5)}
+#banner{margin:0 16px 10px;padding:9px 12px;border-radius:6px;background:#3b1a10;border:1px solid #7a2e1b;color:#ffcfb8;font-size:14px}
+#app{padding:0 16px 22px;transition:opacity .2s}
+#app.off .pane{opacity:.5}
+
+/* ---- lamps, engraved labels ---- */
+.lamp{display:inline-block;width:10px;height:10px;border-radius:50%;flex:none;
+  background:radial-gradient(circle at 35% 30%,#6f5e48,#2a2118);box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),0 1px 0 rgba(255,255,255,.08)}
+.lamp.on{background:radial-gradient(circle at 35% 30%,#fff3c8,var(--amber) 45%,var(--amber-d));box-shadow:0 0 9px 2px rgba(255,168,28,.55)}
+.lamp.ok{background:radial-gradient(circle at 35% 30%,#e4ffd6,var(--green) 45%,#2f6a1d);box-shadow:0 0 8px 1px rgba(120,194,95,.45)}
+.lab{font:600 15px/1 var(--sans);letter-spacing:.04em;color:var(--plate);text-shadow:0 1px 0 #000}
+.val{font:14px var(--mono);color:var(--amber);min-width:5.2ch;text-align:right;text-shadow:0 0 6px rgba(255,160,30,.4)}
+
+/* ---- mode switch ---- */
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:10px;border-radius:12px;background:#0e0b08;
+  box-shadow:inset 0 3px 8px #000,0 1px 0 rgba(255,255,255,.07)}
+.tabs button{display:flex;align-items:center;justify-content:center;gap:9px;padding:13px 6px;border-radius:8px;cursor:pointer;
+  font:600 15px/1.1 var(--sans);color:var(--plate);text-shadow:0 1px 0 #000;border:1px solid #060403;
+  background:linear-gradient(180deg,#40362b,#272019);box-shadow:0 4px 0 #060403,0 6px 8px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.13)}
+.tabs button[aria-selected=true]{transform:translateY(3px);color:#ffdc9a;background:#1b1611;
+  box-shadow:0 1px 0 #060403,inset 0 3px 9px rgba(0,0,0,.75)}
+
+/* ---- controls ---- */
+.strip{display:flex;align-items:center;gap:14px;margin:16px 2px 0}
+input[type=range]{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:32px;margin:0;background:transparent;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:linear-gradient(#050302,#16110c);box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.09)}
+input[type=range]::-moz-range-track{height:8px;border-radius:4px;background:linear-gradient(#050302,#16110c);box-shadow:inset 0 1px 3px #000,0 1px 0 rgba(255,255,255,.09)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:32px;margin-top:-12px;border-radius:4px;border:1px solid #2b1d08;
+  background:linear-gradient(90deg,transparent 0 10px,#4a3410 10px 11px,#fff0c0 11px 12px,transparent 12px),var(--brass);box-shadow:0 3px 5px rgba(0,0,0,.7)}
+input[type=range]::-moz-range-thumb{width:22px;height:30px;border-radius:4px;border:1px solid #2b1d08;
+  background:linear-gradient(90deg,transparent 0 9px,#4a3410 9px 10px,#fff0c0 10px 11px,transparent 11px),var(--brass);box-shadow:0 3px 5px rgba(0,0,0,.7)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+.btn{min-height:48px;padding:13px 24px;border-radius:8px;border:1px solid #2b1d08;cursor:pointer;
+  font:700 16px/1 var(--sans);color:#2e1d05;text-shadow:0 1px 0 rgba(255,255,255,.35);background:var(--brass);
+  box-shadow:0 4px 0 #5a3d10,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.5);transition:transform .06s,box-shadow .06s}
+.btn:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 #5a3d10,0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.4)}
+.btn:disabled{cursor:default;filter:grayscale(.85) brightness(.5);box-shadow:0 2px 0 #3a2a10}
+.btn.red{color:#fff0e8;text-shadow:0 1px 0 rgba(0,0,0,.4);border-color:#3a0f06;box-shadow:0 4px 0 #5e1a0c,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.3);
+  background:linear-gradient(180deg,#e8765b,#b8402a 50%,#9c311d 52%,#c94c32)}
+.btn.dark{color:var(--text);text-shadow:0 1px 0 #000;border-color:#060403;box-shadow:0 4px 0 #060403,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.13);
+  background:linear-gradient(180deg,#40362b,#272019)}
+.btn.sm{min-height:40px;padding:10px 16px;font-size:15px}
+.btn.wide{width:100%;padding:22px;margin-top:6px;touch-action:none;user-select:none}
+.acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-height:56px;margin:18px 0 4px}
+.pane{padding-top:6px}
+
+/* ---- send: a paper form and a tape window ---- */
+.paper{margin-top:16px;border-radius:4px;background:linear-gradient(180deg,#f1e6c8,#e2d4ac);
+  box-shadow:inset 0 0 22px rgba(120,80,20,.28),0 0 0 2px #0c0804,0 2px 0 2px #000}
+.paper:focus-within{box-shadow:inset 0 0 22px rgba(120,80,20,.28),0 0 0 2px var(--amber)}
+textarea{display:block;width:100%;min-height:114px;resize:none;border:0;outline:0;background:transparent;border-radius:4px;
+  padding:7px 16px 7px;color:var(--pen);font:600 18px/28px var(--type);
+  background:repeating-linear-gradient(transparent 0 27px,rgba(110,80,40,.24) 27px 28px) 0 7px local}
+textarea::placeholder{color:rgba(42,32,23,.45)}
+.note{margin:8px 2px 0;font-size:14px;color:#e0a070}
+.tape{margin-top:14px;min-height:78px;padding:10px 14px;border-radius:6px;background:#0d0a07;box-shadow:inset 0 3px 8px #000,0 1px 0 rgba(255,255,255,.07);
+  color:var(--amber);font:15px/1.5 var(--mono);word-break:break-word;text-shadow:0 0 6px rgba(255,160,30,.4)}
+.tape.empty{color:#6e5524;font:15px var(--sans);text-shadow:none}
+.tape .rest{color:#7a5a24;text-shadow:none}
+.dt,.dh{display:inline-block;vertical-align:middle;height:.26em;margin:0 .13em;background:currentColor}
+.dt{width:.26em;border-radius:50%}
+.dh{width:.95em;border-radius:.13em}
+.tape .cur{margin-top:4px;font-size:20px;letter-spacing:.12em}
+.tape .cur .st{color:#6a4f20;text-shadow:none}
+.tape .cur .so{color:#fff3d0;text-shadow:0 0 10px #ffb23e,0 0 3px #fff}
+
+/* ---- receive: the amber screen ---- */
+.screen{position:relative;margin-top:16px;min-height:168px;padding:18px 18px 14px;border-radius:12px;overflow:hidden;
+  background:radial-gradient(120% 100% at 50% 0,#2a1d0b,#0a0703 72%);
+  box-shadow:inset 0 0 0 2px #000,inset 0 5px 26px #000,0 0 0 3px #3a2c17,0 0 0 4px #090603,0 5px 0 4px rgba(255,255,255,.05)}
+.screen::after{content:"";position:absolute;inset:0;pointer-events:none;border-radius:inherit;
+  background:repeating-linear-gradient(transparent 0 2px,rgba(0,0,0,.2) 2px 3px)}
+.screen .lamp{position:absolute;top:12px;right:14px}
+#rxhint{margin:0;max-width:24ch;color:#8a6420;font:17px/1.45 var(--sans)}
+#rx{color:var(--amber);font:600 28px/1.3 var(--mono);letter-spacing:.06em;white-space:pre-wrap;word-break:break-word;text-shadow:0 0 9px rgba(255,160,30,.55)}
+#pend{min-height:1.5em;color:#ffd58a;font:24px/1.5 var(--mono);letter-spacing:.25em;text-shadow:0 0 8px rgba(255,170,40,.6)}
+#pend::after{content:"\258C";color:var(--amber);animation:blink 1.1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+
+/* ---- advanced ---- */
+.adv{margin-top:18px;border-top:1px solid #000;box-shadow:0 -1px 0 rgba(255,255,255,.06)}
+.adv summary{cursor:pointer;padding:14px 2px 6px;list-style:none;font:600 15px var(--sans);letter-spacing:.04em;color:var(--plate);text-shadow:0 1px 0 #000}
+.adv summary::-webkit-details-marker{display:none}
+.adv summary::before{content:"\203A";display:inline-block;width:1.1em;transition:transform .12s}
+.adv[open] summary::before{transform:rotate(90deg)}
+.srow{display:grid;grid-template-columns:1fr auto;align-items:center;gap:0 12px;margin-top:12px}
+.srow label{font-size:15px;color:var(--text)}
+.srow input{grid-column:1/-1}
+/* switches: the hints toggle and the sine/goat toggle */
+.sw{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:20px;font-size:15px;cursor:pointer}
+.sw input{-webkit-appearance:none;appearance:none;position:relative;flex:none;width:54px;height:30px;margin:0;border-radius:15px;cursor:pointer;
+  background:#0e0b08;border:1px solid #060403;box-shadow:inset 0 2px 6px #000,0 1px 0 rgba(255,255,255,.08)}
+.sw input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#d8c9a4,#7c6f55);box-shadow:0 2px 3px rgba(0,0,0,.7);transition:transform .12s}
+.sw input:checked::after{transform:translateX(24px);background:radial-gradient(circle at 35% 30%,#fbe7ac,#c99a3b 55%,#8a5f1c)}
+.sw input:checked{box-shadow:inset 0 2px 6px #000,0 0 9px rgba(255,168,28,.3)}
+.mode{flex:none;display:flex;align-items:center;gap:7px;padding:5px 10px;border-radius:16px;cursor:pointer;color:var(--amber);
+  background:#0e0b08;border:1px solid #060403;box-shadow:inset 0 2px 5px #000,0 1px 0 rgba(255,255,255,.08)}
+.mode .g{font-size:15px;line-height:1;filter:grayscale(1);opacity:.35}
+.mode[aria-checked=true] .g{filter:none;opacity:1}
+.mode[aria-checked=true] svg{color:var(--mute);opacity:.4}
+#taps{position:sticky;top:6px;z-index:5;margin:8px 0 2px;padding:8px 12px;min-height:3.4em;border-radius:6px;background:#0d0a07;
+  box-shadow:inset 0 3px 8px #000,0 0 0 1px #000,0 6px 12px rgba(0,0,0,.45);font:14px/1.6 var(--mono);color:var(--amber);word-break:break-word;
+  text-shadow:0 0 6px rgba(255,160,30,.4)}
+.small{margin:6px 0 0;font-size:13px;color:var(--mute)}
+.simbar{display:flex;align-items:center;justify-content:space-between;margin:0 16px 20px;padding-top:14px;border-top:1px solid #000;box-shadow:0 -1px 0 rgba(255,255,255,.06)}
+
+/* ---- help sheet ---- */
+#help{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-start;justify-content:center;padding:92px 12px 12px;background:rgba(6,4,2,.8);animation:fade .15s}
+@keyframes fade{from{opacity:0}}
+#sheet{position:relative;width:100%;max-width:536px;max-height:100%;overflow:auto;padding:22px 22px 14px;border-radius:6px;
+  background:linear-gradient(180deg,#f1e6c8,#e4d6ae);color:var(--pen);font:17px/1.55 var(--sans);
+  box-shadow:inset 0 0 0 1px #9a8450,inset 0 0 22px rgba(120,80,20,.3),0 14px 40px rgba(0,0,0,.7)}
+#arrow{position:fixed;width:0;height:0;border:12px solid transparent;border-top:0;border-bottom-color:#f1e6c8}
+#sheet h2{margin:0 0 10px;font:700 24px/1.2 var(--sans)}
+#sheet h3{margin:20px 0 6px;font:700 18px/1.3 var(--sans)}
+#sheet p{margin:0 0 .7em}
+.nav{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:16px}
+.btns{display:flex;align-items:center;gap:12px}
+.dots i{display:inline-block;width:9px;height:9px;margin-right:7px;border-radius:50%;background:#bba97c}
+.dots i.on{background:var(--pen)}
+.link{padding:10px 6px;border:0;background:none;cursor:pointer;color:#5a4620;text-decoration:underline;font:inherit}
+.abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px 10px;font:15px var(--type)}
+.abc b{display:inline-block;width:1.4ch;margin-right:.6ch}
+body.spot #helpBtn{position:relative;z-index:60;animation:glow 1.1s ease-in-out infinite alternate}
+@keyframes glow{to{box-shadow:0 3px 0 #4a3210,0 0 0 5px rgba(255,179,71,.35),0 0 22px 6px rgba(255,179,71,.6)}}
+
+/* ---- Morse reference: a panel that slides up from the bottom and stays while you work ---- */
+.refp{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;justify-content:center;pointer-events:none;
+  transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility 0s .25s}
+.refp.open{transform:none;visibility:visible;transition:transform .25s ease}
+.refin{pointer-events:auto;display:flex;flex-direction:column;width:100%;max-width:560px;max-height:min(46vh,420px);
+  padding:12px 18px calc(14px + env(safe-area-inset-bottom));border-radius:12px 12px 0 0;color:var(--pen);
+  background:linear-gradient(180deg,#f1e6c8,#e4d6ae);box-shadow:inset 0 0 0 1px #9a8450,inset 0 0 22px rgba(120,80,20,.3),0 -10px 30px rgba(0,0,0,.6)}
+.refh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:8px}
+.refh h2{margin:0;font:700 20px/1.2 var(--sans)}
+.xbtn{display:grid;place-items:center;flex:none;width:38px;height:38px;border-radius:50%;cursor:pointer;padding:0;
+  font:400 26px/1 var(--sans);color:var(--pen);background:rgba(42,32,23,.08);border:1px solid #9a8450}
+.xbtn:active{background:rgba(42,32,23,.2)}
+.refp :focus-visible{outline-color:#8a5a00}
+.refbody{overflow:auto;min-height:0;overscroll-behavior:contain}
+.refbody h3{margin:12px 0 6px;font:700 16px/1.3 var(--sans)}
+.refbody h3:first-child{margin-top:2px}
+.refbody .abc{font-size:16px;grid-template-columns:repeat(auto-fill,minmax(80px,1fr))}
+.refbody .abc span{white-space:nowrap}
+.refbody .abc.c3{grid-template-columns:repeat(3,1fr)}
+.refbody .abc.c2{grid-template-columns:repeat(2,1fr)}
+body{transition:padding-bottom .25s ease}
+body.refopen{padding-bottom:calc(min(46vh,420px) + 12px)}
+
+@media (max-width:600px){.chassis{margin:8px}header{padding:20px 16px 12px}#app{padding:0 12px 20px}.simbar{margin:0 12px 18px}h1{letter-spacing:.22em}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="chassis">
+  <header>
+    <span id="conn" class="lamp" title="Connection to the box"></span>
+    <h1>Morse Pi</h1>
+    <button id="refBtn" class="knob" aria-label="Morse alphabet" aria-controls="ref" aria-expanded="false" title="Morse alphabet"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2.7"/><rect x="10" y="9.5" width="11" height="5" rx="2.5"/></svg></button>
+    <button id="helpBtn" class="knob" aria-label="Instructions" aria-haspopup="dialog">?</button>
+  </header>
+  <div id="banner" role="status" hidden>Can't reach the box. Check that this device is still on its wifi. Retrying&hellip;</div>
+
+  <div id="app">
+    <div class="tabs" role="tablist" aria-label="Mode">
+      <button role="tab" id="tab-ttm" aria-controls="p-ttm"><i id="l-ttm" class="lamp"></i>Text to Morse</button>
+      <button role="tab" id="tab-mtt" aria-controls="p-mtt"><i id="l-mtt" class="lamp"></i>Morse to text</button>
+    </div>
+    <div class="strip"><label class="lab" for="vol">Volume</label><input id="vol" type="range" min="0" max="100" step="5" value="70"><span id="volv" class="val">70</span>
+      <button id="goat" class="mode" role="switch" aria-checked="false" aria-label="Goat mode" title="Sine wave or goat" hidden><svg viewBox="0 0 22 14" width="22" height="14" aria-hidden="true"><path d="M1 7C4-2 8-2 11 7s7 9 10 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="g" aria-hidden="true">&#x1F410;</span></button></div>
+
+    <section id="p-ttm" class="pane" role="tabpanel" aria-labelledby="tab-ttm">
+      <div class="paper"><textarea id="msg" rows="4" maxlength="300" placeholder="Type a message. Press Enter to send." aria-label="Message to send" enterkeyhint="send" spellcheck="false"></textarea></div>
+      <p id="note" class="note" hidden></p>
+      <div id="tape" class="tape empty" aria-live="off"></div>
+      <p class="small" id="lag" hidden></p>
+      <div class="acts">
+        <button id="send" class="btn" disabled>Send</button>
+        <button id="stop" class="btn red" hidden>Stop</button>
+        <button id="clr" class="btn dark" hidden>Clear</button>
+      </div>
+      <div class="strip" style="margin-top:6px"><label class="lab" for="txwpm">Speed</label><input id="txwpm" type="range" min="5" max="25" value="10"><span id="txv" class="val">10 wpm</span></div>
+    </section>
+
+    <section id="p-mtt" class="pane" role="tabpanel" aria-labelledby="tab-mtt" hidden>
+      <div class="screen">
+        <i id="l-rx" class="lamp" title="Lights when the key is pressed"></i>
+        <p id="rxhint">Tap your key. Your message appears here.</p>
+        <div id="rx"></div>
+        <div id="pend"></div>
+      </div>
+      <div class="acts"><button id="rxclr" class="btn dark" hidden>Clear</button></div>
+      <button id="simkey" class="btn dark wide" hidden>Hold to tap, or hold Space</button>
+      <details class="adv" id="adv">
+        <summary>Advanced</summary>
+        <div id="taps"></div>
+        <div class="srow"><label for="dash">A press longer than this is a dash</label><span id="dashv" class="val"></span><input id="dash" type="range" min="100" max="800" step="10"></div>
+        <div class="srow"><label for="letter">A pause this long ends a letter</label><span id="letterv" class="val"></span><input id="letter" type="range" min="300" max="2500" step="50"></div>
+        <div class="srow"><label for="word">A pause this long starts a new word</label><span id="wordv" class="val"></span><input id="word" type="range" min="800" max="5000" step="100"></div>
+        <div class="srow"><label for="clearl">Hold this long to backspace a letter</label><span id="clearlv" class="val"></span><input id="clearl" type="range" min="500" max="4000" step="50"></div>
+        <div class="srow"><label for="clearw">Hold this long to delete the last word</label><span id="clearwv" class="val"></span><input id="clearw" type="range" min="1000" max="6000" step="50"></div>
+        <label class="sw"><span>Pitch hints while holding the key</span><input id="hints" type="checkbox" role="switch"></label>
+        <button id="reset" class="btn dark sm">Reset all settings</button>
+        <p class="small">Key input closed <b id="pr">0</b> times since power-up.</p>
+      </details>
+    </section>
+  </div>
+
+  <div id="sim" class="simbar" hidden><span class="lab">Simulator</span><button id="snd" class="btn dark sm">Sound on</button></div>
+</div>
+
+<aside id="ref" class="refp" role="region" aria-labelledby="reft">
+  <div class="refin">
+    <div class="refh"><h2 id="reft">Morse alphabet</h2><button id="refX" class="xbtn" aria-label="Close Morse alphabet">&times;</button></div>
+    <div id="refbody" class="refbody"></div>
+  </div>
+</aside>
+
+<div id="help" hidden>
+  <i id="arrow" hidden></i>
+  <div id="sheet" role="dialog" aria-modal="true" aria-labelledby="ht"></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+const M={};
+`A.- B-... C-.-. D-.. E. F..-. G--. H.... I.. J.--- K-.- L.-.. M-- N-. O--- P.--. Q--.- R.-. S... T- U..- V...- W.-- X-..- Y-.-- Z--.. 0----- 1.---- 2..--- 3...-- 4....- 5..... 6-.... 7--... 8---.. 9----. ..-.-.- ,--..-- ?..--.. '.----. !-.-.-- /-..-. (-.--. )-.--.- &.-... :---... ;-.-.-. =-...- +.-.-. --....- _..--.- ".-..-. $...-..- @.--.-.`.split(" ").forEach(t=>{M[t[0]]=t.slice(1)});
+const esc=s=>s.replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+/* dots and dashes drawn as shapes, so a run of dashes stays countable (long dash characters run together) */
+const pretty=s=>[...s].map(c=>c==="."?"<i class=dt></i>":c==="-"?"<i class=dh></i>":esc(c)).join("");
+function toMorse(t){
+  return t.toUpperCase().split(/\s+/).filter(Boolean)
+    .map(w=>[...w].map(c=>M[c]||"").filter(Boolean).join(" ")).filter(Boolean).join("  /  ");
+}
+function setT(id,v){const e=$(id);v=String(v);if(e._v!==v){e._v=v;e.textContent=v}}
+function setH(id,v){const e=$(id);if(e._h!==v){e._h=v;e.innerHTML=v}}
+async function api(path,body){
+  const c=new AbortController(),t=setTimeout(()=>c.abort(),3500),a=performance.now();
+  try{
+    const r=await fetch(path,body===undefined?{signal:c.signal}:{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),signal:c.signal});
+    if(!r.ok)throw new Error(r.status);
+    const j=await r.json();j.__a=a;       // when we asked: render() drops answers older than something pushed since
+    return j;
+  }finally{clearTimeout(t)}
+}
+
+let S=null,tab="ttm",online=true,fails=0,unread=false,flashOn=false,flashT=0,lastP=null,lastRx=null,
+    optimistic=null,txActive=false,simMode=false,vol=70;
+const SL=[["dash","dash_ms"],["letter","letter_ms"],["word","word_ms"],["clearl","clear_letter_ms"],["clearw","clear_word_ms"]];
+
+/* ---------- tabs ---------- */
+const TABS=["ttm","mtt"];
+function setTab(t){
+  tab=t;
+  TABS.forEach(n=>{const sel=n===t;$("tab-"+n).setAttribute("aria-selected",sel);$("tab-"+n).tabIndex=sel?0:-1;$("p-"+n).hidden=!sel});
+  if(t==="mtt")unread=false;
+  store.set("morsepi.tab",t);paintLamps();
+}
+TABS.forEach(n=>{
+  $("tab-"+n).onclick=()=>setTab(n);
+  $("tab-"+n).onkeydown=e=>{
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){const o=TABS[1-TABS.indexOf(n)];setTab(o);$("tab-"+o).focus();e.preventDefault()}
+  };
+});
+
+/* ---------- lamps ---------- */
+function flash(){
+  flashOn=true;clearTimeout(flashT);
+  flashT=setTimeout(()=>{flashOn=false;paintLamps()},350);
+}
+function paintLamps(){
+  $("conn").className="lamp"+(online?" ok":"");
+  $("l-ttm").classList.toggle("on",txActive);
+  $("l-mtt").classList.toggle("on",unread||flashOn);
+  $("l-rx").classList.toggle("on",flashOn);
+}
+
+/* ---------- send side ---------- */
+let prevText="",unsupported=[];
+function updateInput(){
+  const v=$("msg").value,m=toMorse(v);
+  prevText=pretty(m);
+  unsupported=[...new Set(v.toUpperCase().replace(/\s/g,"").split("").filter(c=>!M[c]))];
+  $("clr").hidden=!v;
+  let note="";
+  if(unsupported.length)note="Morse has no code for "+unsupported.join(" ")+", so "+(unsupported.length>1?"they'll be":"it'll be")+" skipped.";
+  else if(v.length>=240)note=v.length+" of 300 characters.";
+  $("note").hidden=!note;$("note").textContent=note;
+  paintTx();
+}
+/* ---------- following the key ----------
+   While the live feed (/stream) is open the Pi tells the page the moment each dot, dash and gap begins, and
+   the tape just shows that. If the feed is down the page falls back to polling: it works out the timing
+   of the message itself (same rules as the Pi) and uses each answer just to line its clock up. */
+let TX=null,txRaf=0,lastMid=0,live=null,liveOk=false,liveGone=false,pushedAt=0;
+function txSchedule(text,unit){
+  const el=[];let gap=3,last=-1,lastJ=0;
+  for(let i=0;i<text.length;i++){
+    const ch=text[i].toUpperCase();
+    if(" \t\r\n".includes(ch)){if(el.length)gap=7;continue}
+    const code=M[ch];if(!code)continue;
+    if(el.length)el.push({on:false,u:gap,i:last,j:lastJ});
+    gap=3;
+    for(let j=0;j<code.length;j++){
+      if(j)el.push({on:false,u:1,i,j:j-1});
+      el.push({on:true,u:code[j]==="."?1:3,i,j});
+    }
+    last=i;lastJ=code.length-1;
+  }
+  let t=0;el.forEach(e=>{e.a=t;t+=e.u*unit;e.b=t});
+  return {el};
+}
+function syncTx(tx){
+  if(typeof tx.ms!=="number"||!tx.unit){TX=null;return}       // an older Pi: just use its position
+  const t0=lastMid-tx.ms;
+  if(!TX||TX.text!==tx.text||TX.unit!==tx.unit||tx.ms<TX.ms-100)
+    TX=Object.assign({text:tx.text,unit:tx.unit,t0,k:0,ms:tx.ms},txSchedule(tx.text,tx.unit));
+  else{TX.t0+=(t0-TX.t0)*.4;TX.ms=tx.ms}
+}
+function txNow(t){
+  if(!TX||TX.text!==t.text||!TX.el.length)return null;
+  const e=performance.now()-TX.t0,el=TX.el;let k=TX.k;
+  if(liveOk&&TX.pushed&&performance.now()-TX.pushed<el[k].b-el[k].a+400)return el[k];   // the Pi is telling us
+  while(k<el.length-1&&el[k].b<=e)k++;
+  while(k>0&&el[k].a>e)k--;
+  TX.k=k;return el[k];
+}
+function txFrame(){
+  txRaf=0;
+  if(!S||!S.tx.busy||!TX)return;
+  const k0=TX.k;txNow(S.tx);
+  if(TX.k!==k0)paintTx();else txRaf=requestAnimationFrame(txFrame);
+}
+function paintTx(){
+  const s=S;
+  const opt=optimistic&&Date.now()<optimistic.until?optimistic:null;
+  const t=s?s.tx:{busy:false,text:"",pos:0,queued:0};
+  if(t.busy)optimistic=null;
+  txActive=t.busy||t.queued>0||!!opt;
+  $("stop").hidden=!txActive;
+  const can=online&&toMorse($("msg").value)!==""&&!(t.queued>=5);
+  $("send").disabled=!can;
+  setT("send",txActive?"Add to queue":"Send");
+  const tape=$("tape");
+  if(txActive){
+    const txt=t.busy?t.text:(opt?opt.text:(t.text||""));
+    let h;
+    if(t.busy){
+      const f=txNow(t);                              // where the key is now, followed between polls
+      const pos=f?f.i:t.pos,ch=(txt[pos]||"").toUpperCase(),m=M[ch];
+      h="<span>"+esc(txt.slice(0,pos+1))+"</span><span class=rest>"+esc(txt.slice(pos+1))+"</span>"+
+        (m?"<div class=cur>"+esc(ch)+"&nbsp;&nbsp;"+[...m].map((c,j)=>{
+          const cls=f?(f.on&&j===f.j?"so":j>f.j?"st":""):"";
+          return "<span"+(cls?" class="+cls:"")+">"+(c==="."?"•":"—")+"</span>"}).join(" ")+"</div>":"")+
+        (t.queued?"<div class=rest>"+t.queued+" more waiting</div>":"");
+      if(f&&!txRaf)txRaf=requestAnimationFrame(txFrame);
+    }else h="<span>"+esc(txt)+"</span>";
+    tape.className="tape";setH("tape",h);
+  }else if(prevText){
+    tape.className="tape";setH("tape",prevText);
+  }else{
+    tape.className="tape empty";setH("tape","Your message in Morse appears here.");
+  }
+  paintLamps();
+}
+function send(){
+  if($("send").disabled)return;
+  const text=$("msg").value;
+  api("/send",{text,wpm:+$("txwpm").value}).then(s=>{optimistic={text,until:Date.now()+1000};render(s);setTimeout(()=>{if(!liveOk)pollNow()},150)}).catch(()=>{});
+}
+$("send").onclick=send;
+$("stop").onclick=()=>{optimistic=null;api("/stop",{}).then(render).catch(()=>{})};
+$("clr").onclick=()=>{$("msg").value="";updateInput();$("msg").focus()};
+$("msg").addEventListener("input",updateInput);
+$("msg").addEventListener("keydown",e=>{
+  if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
+});
+$("rxclr").onclick=()=>api("/clear",{what:"all"}).then(render).catch(()=>{});
+
+/* ---------- settings ---------- */
+/* While a control is being used (and for a moment after) the box's older value must not
+   overwrite it, or it snaps back and then jumps forward again. */
+const hold={};
+const fresh=id=>Date.now()>=(hold[id]||0);
+const free=id=>document.activeElement!==$(id)&&fresh(id);
+let sPend=null,sLoop=null;
+function pushSettings(o){            // one request at a time, newest values win
+  sPend=Object.assign(sPend||{},o);
+  if(!sLoop)sLoop=(async()=>{
+    while(sPend){const b=sPend;sPend=null;try{await api("/settings",b)}catch(e){}}
+    sLoop=null;
+  })();
+  return sLoop;
+}
+const ms=v=>v+" ms",secs=v=>(v/1000).toFixed(2).replace(/0$/,"")+" s";
+const SET={txwpm:["tx_wpm","txv",v=>v+" wpm"],vol:["volume","volv",v=>v],
+  dash:["dash_ms","dashv",ms],letter:["letter_ms","letterv",ms],word:["word_ms","wordv",ms],
+  clearl:["clear_letter_ms","clearlv",secs],clearw:["clear_word_ms","clearwv",secs]};
+/* [setting, it depends on, minimum gap]. The box applies the same rules; keep them in step with morse.py. */
+const RULES=[["letter","dash",0],["word","letter",200],["clearl","dash",300],["clearw","clearl",500]];
+function ruled(){                    // raise anything that broke a rule; returns what moved
+  const moved=[];
+  RULES.forEach(([id,dep,gap])=>{
+    const need=+$(dep).value+gap;
+    if(+$(id).value<need){$(id).value=need;moved.push(id)}
+  });
+  return moved;
+}
+const dirty=new Set();let dt;
+function flush(){
+  clearTimeout(dt);
+  const o={};dirty.forEach(id=>{o[SET[id][0]]=+$(id).value});dirty.clear();
+  return Object.keys(o).length?pushSettings(o):Promise.resolve();
+}
+function touch(id){
+  const moved=ruled();
+  [id,...moved].forEach(k=>{hold[k]=Date.now()+1500;dirty.add(k);setT(SET[k][1],SET[k][2](+$(k).value))});
+  if(id==="vol")vol=+$("vol").value;
+}
+Object.keys(SET).forEach(id=>{
+  const el=$(id);
+  el.addEventListener("input",()=>{touch(id);clearTimeout(dt);dt=setTimeout(flush,120)});
+  el.addEventListener("change",()=>{          // on release: set it for sure
+    touch(id);const p=flush();
+    if(id==="vol")p.then(()=>api("/beep",{})).catch(()=>{});   // and beep so you hear the new level
+  });
+});
+$("hints").addEventListener("change",()=>{hold.hints=Date.now()+1500;pushSettings({hints:$("hints").checked})});
+let resetT=0;
+$("reset").onclick=()=>{            // two taps, so it can't happen by accident
+  if(!resetT){$("reset").textContent="Tap again to reset";resetT=setTimeout(()=>{resetT=0;$("reset").textContent="Reset all settings"},3000);return}
+  clearTimeout(resetT);resetT=0;$("reset").textContent="Reset all settings";
+  Object.keys(hold).forEach(k=>hold[k]=0);dirty.clear();clearTimeout(dt);
+  api("/settings",{reset:true}).then(render).catch(()=>{});
+};
+$("goat").onclick=()=>{
+  const on=$("goat").getAttribute("aria-checked")!=="true";
+  hold.goat=Date.now()+1500;$("goat").setAttribute("aria-checked",on);
+  pushSettings({goat:on}).then(()=>api("/beep",{full:true})).catch(()=>{});   // so you hear the change
+};
+
+/* ---------- live feed from the Pi ---------- */
+function liveStart(){
+  if(live||liveGone||!window.EventSource)return;
+  const es=live=new EventSource("/stream");
+  es.onopen=()=>{liveOk=true};
+  es.onerror=()=>{
+    liveOk=false;
+    if(es.readyState===2){live=null;setTimeout(liveStart,3000)}      // refused: the browser won't retry itself
+  };
+  es.addEventListener("s",e=>{                                      // everything on the page, whenever it changes
+    liveOk=true;lastMid=pushedAt=performance.now();fails=0;online=true;
+    render(JSON.parse(e.data));$("banner").hidden=true;$("app").classList.remove("off");
+  });
+  es.addEventListener("e",e=>{                                      // a dot, dash or gap just began
+    const [k,i,on,ms]=JSON.parse(e.data),x=TX&&TX.el[k];
+    if(!S||!S.tx.busy||!x||x.i!==i||x.on!==!!on)return;
+    TX.k=k;TX.pushed=performance.now();TX.t0=TX.pushed-x.a;paintTx();
+    lagNote(k,ms,x.a);
+  });
+  es.addEventListener("bye",()=>{es.close();live=null;liveOk=false;liveGone=true});   // another page took over
+}
+/* How far behind the Pi is the tape? Each event says when the Pi sent it (ms into the message), so the quickest
+   delivery seen so far is the baseline and anything above it is delay. If the delay climbs through a message,
+   events are queueing up on the way; "Pi timing" is how far the Pi itself is from a perfect schedule. */
+let LAG=null;
+function lagNote(k,ms,ideal){
+  const now=performance.now(),off=now-ms;
+  if(!LAG||k===0)LAG={base:off,now:0,max:0};
+  if(off<LAG.base)LAG.base=off;
+  LAG.now=off-LAG.base;LAG.max=Math.max(LAG.max,LAG.now);
+  const e=$("lag");e.hidden=false;
+  e.textContent="Live feed delay: "+Math.round(LAG.now)+" ms now, "+Math.round(LAG.max)+" ms worst this message. Pi timing: "+(ms-ideal>0?"+":"")+Math.round(ms-ideal)+" ms against a perfect schedule.";
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&liveGone){liveGone=false;liveStart()}});
+
+/* ---------- render the state ---------- */
+function render(s){
+  if(s.__a&&pushedAt>s.__a)return;
+  S=s;
+  simMode=s.sim;$("sim").hidden=!s.sim;$("simkey").hidden=!s.sim;
+  if(free("vol")){vol=s.volume;$("vol").value=s.volume;setT("volv",s.volume)}
+  if(free("txwpm")){$("txwpm").value=s.tx_wpm;setT("txv",s.tx_wpm+" wpm")}
+  SL.forEach(([id,k])=>{if(free(id)){$(id).value=s[k];setT(SET[id][1],SET[id][2](s[k]))}});
+  if(fresh("hints"))$("hints").checked=s.hints;
+  $("goat").hidden=!s.goat_ok;
+  if(fresh("goat"))$("goat").setAttribute("aria-checked",!!s.goat);
+  goatOk=!!s.goat_ok;if(goatOk&&simMode)goatLoad();   // fetch the clip ahead of time so the first bleat isn't late
+  setT("taps",s.taps.length?s.taps.map(([k,ms])=>k==="p"?(ms>s.dash_ms?"▬":"●")+ms:"("+ms+")").join(" "):"No taps yet.");
+  setT("pr",s.presses);
+  const has=!!(s.rx||s.pending);
+  setT("rx",s.rx);setH("pend",pretty(s.pending));
+  $("rxhint").hidden=has;$("rxclr").hidden=!has;
+  const sig=s.rx+"|"+s.pending;
+  if(lastRx!==null&&sig!==lastRx&&has&&tab!=="mtt")unread=true;
+  lastRx=sig;
+  if(lastP!==null&&s.presses!==lastP&&!s.tx.busy)flash();   // our own solenoid taps don't count
+  lastP=s.presses;
+  if(s.tx.busy)syncTx(s.tx);else TX=null;
+  paintTx();
+}
+async function pollNow(){                  // an extra look, so a message that's just started is followed from its start
+  try{const a=performance.now(),s=await api("/state");lastMid=(a+performance.now())/2;if(pushedAt<a)render(s)}catch(e){}
+}
+async function poll(){
+  try{const a=performance.now(),s=await api("/state");lastMid=(a+performance.now())/2;fails=0;online=true;
+    if(pushedAt<a)render(s)}               // an answer older than something the Pi has pushed since is stale: skip it
+  catch(e){if(++fails>=2)online=false}
+  $("banner").hidden=online;$("app").classList.toggle("off",!online);
+  paintTx();
+  setTimeout(poll,!online?1500:document.hidden?2000:liveOk?1500:300);   // the feed does the real work
+}
+
+/* ---------- help and first-visit tour ---------- */
+const STEPS=[
+ ["Two ways to play",
+  "<p><b>Text to Morse:</b> type a message and the box taps it out on its key, with a beep for every dot and dash.</p><p><b>Morse to text:</b> tap the key yourself and your message appears on the screen.</p>"],
+ ["Text to Morse",
+  "<p>Type something out in plain text in this app, and send it for the key to tap through as Morse code. Change the speed and stop the transmission as needed.</p><p>Note, unsupported characters are skipped with a warning.</p>"],
+ ["Morse to text",
+  "<p>Use the key to send Morse and the app will decode it. Press the key briefly for a dot, and hold it a little longer for a dash.</p><p>Pause for about a second to finish a letter, or about two seconds to start a new word. If letters are running together or splitting apart unexpectedly, open the Advanced section to check and adjust timing.</p>"],
+ ["Fix a mistake",
+  "<p>Hold the key down and listen. The pitch will drop once you've held long enough for a dash.</p><p>If you hold for {cl}, the pitch will rise again. Letting go at this point will clear the last letter, like a backspace.</p><p>If you hold for {cw}, the tone will change yet again. Letting go at this point will clear the last word. You can use the <b>Clear</b> button in the app to clear everything.</p>"],
+ ["Find this again",
+  "<p>Tap the <b>?</b> button at the top right whenever you want these instructions back. The button beside it opens a Morse alphabet that stays at the bottom of the page while you work.</p>"]
+];
+let hmode=null,hstep=0,lastFocus=null;
+const nsec=ms=>{const n=+(ms/1000).toFixed(1);return n+" second"+(n===1?"":"s")};
+const fill=h=>h.replace("{cl}",nsec(S?S.clear_letter_ms:2000)).replace("{cw}",nsec(S?S.clear_word_ms:3000));
+function helpDraw(){
+  const sh=$("sheet"),last=hstep===STEPS.length-1;
+  let h;
+  if(hmode==="tour"){
+    const [t,b0]=STEPS[hstep],b=fill(b0);
+    h="<h2 id=ht>"+t+"</h2>"+b+"<div class=nav><div class=dots role=img aria-label='Step "+(hstep+1)+" of "+STEPS.length+"'>"+
+      STEPS.map((_,i)=>"<i"+(i===hstep?" class=on":"")+"></i>").join("")+"</div><div class=btns>"+
+      (last?"":"<button class=link data-a=skip>Skip</button>")+
+      (hstep?"<button class='btn dark sm' data-a=back>Back</button>":"")+
+      "<button class='btn sm' id=hnext data-a=next>"+(last?"Got it":"Next")+"</button></div></div>";
+  }else{
+    h="<h2 id=ht>How to use Morse Pi</h2>"+STEPS.slice(0,-1).map(([t,b])=>"<h3>"+t+"</h3>"+fill(b)).join("")+
+      "<div class=nav><button class=link data-a=tour>Replay the tour</button>"+
+      "<div class=btns><button class='btn sm' id=hnext data-a=close>Close</button></div></div>";
+  }
+  sh.innerHTML=h;sh.scrollTop=0;
+  const spot=hmode==="tour"&&last;
+  document.body.classList.toggle("spot",spot);
+  $("arrow").hidden=!spot;
+  if(spot){const r=$("helpBtn").getBoundingClientRect(),sr=sh.getBoundingClientRect();
+    $("arrow").style.left=(r.left+r.width/2-12)+"px";$("arrow").style.top=(sr.top-12)+"px"}
+  $("hnext").focus({preventScroll:true});
+}
+function helpOpen(mode){
+  if(!hmode)lastFocus=document.activeElement;
+  hmode=mode;hstep=0;$("help").hidden=false;$("app").inert=true;
+  $("helpBtn").setAttribute("aria-expanded","true");helpDraw();
+}
+function helpClose(){
+  if(!hmode)return;
+  hmode=null;$("help").hidden=true;$("app").inert=false;document.body.classList.remove("spot");
+  $("helpBtn").setAttribute("aria-expanded","false");
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+$("sheet").addEventListener("click",e=>{
+  const a=e.target.dataset&&e.target.dataset.a;if(!a)return;
+  if(a==="next"){if(hstep<STEPS.length-1){hstep++;helpDraw()}else helpClose()}
+  else if(a==="back"){hstep--;helpDraw()}
+  else if(a==="skip"||a==="close")helpClose();
+  else if(a==="tour"){hmode="tour";hstep=0;helpDraw()}
+});
+$("help").addEventListener("click",e=>{if(e.target===$("help"))helpClose()});
+$("helpBtn").onclick=()=>{if(hmode==="ref")helpClose();else helpOpen("ref")};
+addEventListener("keydown",e=>{if(e.key==="Escape"){if(hmode)helpClose();else if(refOpen())refSet(false)}});
+
+/* ---------- Morse alphabet panel ---------- */
+const GROUPS=[["Letters",/[A-Z]/,""],["Numbers",/[0-9]/,"c3"],["Punctuation",/[^A-Z0-9]/,"c2"]];   // longer codes get wider columns
+$("refbody").innerHTML=GROUPS.map(([t,re,w])=>"<h3>"+t+"</h3><div class=\"abc "+w+"\">"+
+  Object.keys(M).filter(c=>re.test(c)).sort((a,b)=>(a<b?-1:1)).map(c=>"<span><b>"+esc(c)+"</b>"+pretty(M[c])+"</span>").join("")+"</div>").join("");
+const refOpen=()=>$("ref").classList.contains("open");
+function refSet(open){
+  const inside=$("ref").contains(document.activeElement);
+  $("ref").classList.toggle("open",open);document.body.classList.toggle("refopen",open);
+  $("refBtn").setAttribute("aria-expanded",open);
+  if(open)$("refX").focus({preventScroll:true});else if(inside)$("refBtn").focus({preventScroll:true});
+}
+$("refBtn").onclick=()=>refSet(!refOpen());
+$("refX").onclick=()=>refSet(false);
+
+/* ---------- simulator (PC only) ---------- */
+function simKey(down){
+  if(simKey.d===down)return;simKey.d=down;
+  api("/sim/key",{down}).catch(()=>{});
+}
+const sk=$("simkey");
+sk.addEventListener("pointerdown",e=>{sk.setPointerCapture(e.pointerId);simKey(true)});
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>sk.addEventListener(n,()=>simKey(false)));
+addEventListener("keydown",e=>{
+  if(e.code==="Space"&&!e.repeat&&simMode&&tab==="mtt"&&!hmode&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();simKey(true)}
+});
+addEventListener("keyup",e=>{if(e.code==="Space")simKey(false)});
+let muted=false,ac=null,osc=null,gain=null,es=null,gbufs=[],gsrc=null,ggain=null,gstage=0,gstart=0,gloops=[];
+let gtried=false,goatOk=false;
+async function goatLoad(){                          // the clip and its three pitch versions
+  if(gbufs.length||!ac||gtried)return;
+  gtried=true;
+  for(let k=0;k<4;k++){
+    try{const r=await fetch("/goat.wav?stage="+k);gbufs[k]=r.ok?await ac.decodeAudioData(await r.arrayBuffer()):null}catch(e){gbufs[k]=null}
+  }
+}
+function goatPlay(stage,offset,full,t){            // start a version of the goat, `offset` seconds in
+  const buf=gbufs[stage]||gbufs[0];if(!buf)return;
+  const src=ac.createBufferSource(),g=ac.createGain(),lv=.9*(vol/100)**2,lp=!full&&gloops[stage];
+  src.buffer=buf;
+  if(lp){src.loop=true;src.loopStart=lp[0];src.loopEnd=lp[1]}
+  g.gain.setValueAtTime(offset?0:lv,t);if(offset)g.gain.linearRampToValueAtTime(lv,t+.01);
+  src.connect(g);g.connect(ac.destination);src.onended=()=>{if(gsrc===src)gsrc=null};
+  src.start(t,offset);gsrc=src;ggain=g;gstage=stage;gstart=t-offset;
+}
+function goatStop(t){if(gsrc){ggain.gain.cancelScheduledValues(t);ggain.gain.setTargetAtTime(0,t,.004);gsrc.stop(t+.03);gsrc=null}}
+function soundStart(){
+  try{
+    ac=new(window.AudioContext||window.webkitAudioContext)();
+    gain=ac.createGain();gain.gain.value=0;
+    osc=ac.createOscillator();osc.type="sine";osc.frequency.value=650;
+    osc.connect(gain);gain.connect(ac.destination);osc.start();ac.resume();
+    if(goatOk)goatLoad();
+    es=new EventSource("/events");
+    es.onmessage=e=>{
+      const m=JSON.parse(e.data),t=ac.currentTime;
+      if(m.goat){                                   // goat mode: loop the recording while the key is down, fade when it lifts
+        gloops=m.loops||[];
+        if(m.full||(m.on&&!(gsrc&&gsrc.loop))){     // a new beep, or the whole-clip preview
+          goatStop(t);goatPlay(m.stage||0,0,m.full,t);
+        }else if(m.on){                             // pitch hint while held: same moment of the bleat, other version
+          let at=t-gstart;const lp=gloops[m.stage];
+          if(lp&&at>=lp[1])at=lp[0]+(at-lp[0])%(lp[1]-lp[0]);
+          const old=gsrc,og=ggain;gsrc=null;
+          og.gain.cancelScheduledValues(t);og.gain.setTargetAtTime(0,t,.004);old.stop(t+.03);
+          goatPlay(m.stage||0,at,false,t);
+        }else if(gsrc&&gsrc.loop)goatStop(t);       // key lifted (a preview plays to its end)
+        return;
+      }
+      if(m.on){osc.frequency.setValueAtTime(m.freq,t);gain.gain.setTargetAtTime(.5*(vol/100)**2,t,.004)}
+      else gain.gain.setTargetAtTime(0,t,.004);
+    };
+  }catch(e){soundStop()}
+}
+function soundStop(){if(es)es.close();if(ac)ac.close();es=ac=osc=gain=gsrc=ggain=null;gbufs=[];gtried=false}
+$("snd").onclick=()=>{muted=!muted;muted?soundStop():soundStart();$("snd").textContent=muted?"Sound off":"Sound on"};
+["pointerdown","pointerup","keydown"].forEach(n=>addEventListener(n,()=>{if(simMode&&!ac&&!muted)soundStart()}));
+
+/* ---------- go ---------- */
+setTab(store.get("morsepi.tab")==="mtt"?"mtt":"ttm");
+updateInput();
+if(!store.get("morsepi.seen")){store.set("morsepi.seen","1");helpOpen("tour")}
+poll();
+liveStart();
+</script>
+</body>
+</html>
