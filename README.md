@@ -27,7 +27,7 @@ prints each one. Use the "Practice key" button (or hold Space) to test decoding 
 2. Copy everything in `firmware/` onto the Pico. `main.py` runs on every power-up. Either use Thonny
    (open each file, File > Save as > Raspberry Pi Pico), or with uv, from this folder (Pico plugged in):
    ```
-   uvx mpremote cp firmware/config.py firmware/morse.py firmware/app.py firmware/server.py firmware/hw_pico.py firmware/audio.py firmware/goatfmt.py firmware/index.html firmware/main.py :
+   uvx mpremote cp firmware/config.py firmware/morse.py firmware/app.py firmware/server.py firmware/hw_pico.py firmware/audio.py firmware/goatfmt.py firmware/scales.py firmware/guard.py firmware/index.html firmware/tones.html firmware/main.py :
    uvx mpremote reset
    ```
    (`uvx mpremote` with no arguments gives a REPL, handy for seeing print output and errors.)
@@ -46,8 +46,8 @@ prints each one. Use the "Practice key" button (or hold Space) to test decoding 
    With the GP16-GP0 jumper fitted, the "key closures detected" counter also rises as the box sends, which
    proves the key-input path.
 6. Receive test (this beeps from the key contact): touch a wire from GND to GP0 in taps. Text appears on the page. Hold 2 s to backspace
-   one letter, 3 s to delete the last word (the Clear button on the page clears everything). The pitch steps up at each point; after you release you hear a falling
-   two- or three-note chirp to confirm.
+   one letter, 3 s to delete the last word (the Clear button on the page clears everything). The pitch steps at each point; after you release you hear a short
+   two- or three-note chirp that comes back down to the home note.
 
 If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWORD` in `config.py`
 (it falls back to the MorsePi network if it can't connect).
@@ -85,6 +85,15 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
 - **Pitch hints while you hold the key** (`HOLD_CUES`, also a switch under Advanced): normal pitch = dot, lower once you pass
   the dash point, higher at the backspace point and higher again at the word-delete point. Switched off, the timing still
   applies; you just get one steady tone.
+- **Scale for the pitch hints** (`SCALE`, also a menu under Advanced that plays the four notes when you pick one): the dot
+  (`TONE_HZ`, 650 Hz) is home and the hold notes are chosen to lean away from it rather than settle, so a backspace never
+  sounds like the end of a tune. The choices are in `firmware/scales.py` (altered, the default, Lydian dominant, whole tone,
+  Hirajoshi, major pentatonic, double harmonic); each is three offsets in cents from the dot. Tones are built to land
+  within about a cent of the pitch (a buffer of a few cycles), because rounding to a whole number of samples
+  per cycle would put the higher notes up to a third of a piano key out of tune. The release chirps use the same scale.
+  Goat mode keeps the pitches its goat files were made at (`GOAT_STAGE_HZ`).
+- **/tones**: a hidden page on the box (`firmware/tones.html`): a listening lab with every scale above and a few more,
+  playable in the browser, with a tag on the one the box is using. Nothing links to it.
 - **Goat mode** (`GOAT_MODE`, and a sine/goat toggle beside the volume fader): beeps play a goat instead of a sine. It needs
   a clip on the Pico, which I can't ship; get a clip you're allowed to use (CC0 / public domain, or your own), trim it the way
   you want it (the tool doesn't edit it) and run `uv run tools/make_goat.py clip.mp3` (anything but WAV needs ffmpeg).
@@ -98,7 +107,7 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
   - For the best loop, pick a stretch where the pitch and loudness hold fairly steady and make it longer rather than
     shorter: a very short loop turns into an audible buzz or pulse.
   - The pitch hints still work: the tool also writes `goat1.raw` (dash hint), `goat2.raw` (backspace) and `goat3.raw`
-    (delete word), your clip re-pitched to the `*_CUE_HZ` values in `config.py`. They are pitch-shifted and then stretched
+    (delete word), your clip re-pitched to the `GOAT_STAGE_HZ` values in `config.py`. They are pitch-shifted and then stretched
     back, so they keep the clip's length and timing: the wobble and the loop don't speed up or slow down with the pitch.
     A hint swaps to the matching file from the same moment of the bleat. If you change those pitches, run the tool again. `--single` skips them (then the hints don't
     change the goat's pitch).
@@ -135,7 +144,7 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
   show up as received text.
 - Press-and-hold clears fire when you release the key, so you hear the whole hold as one long beep,
   then the confirmation chirp.
-- Volume, sending speed, the timing sliders, the hints switch and the goat toggle are kept on the box, not in the
+- Volume, sending speed, the timing sliders, the hints switch, the scale and the goat toggle are kept on the box, not in the
   browser, so they are the same from any phone. About 2 seconds after you stop changing something, the Pico writes
   them to `settings.json` and reads them back at power-up. **Reset all settings** (Advanced, two taps) goes back to
   the defaults in `config.py` and deletes that file; deleting `settings.json` by hand does the same. If you change a

@@ -49,13 +49,14 @@ RX_LETTER_MS = 900    # this much silence finishes a letter
 RX_WORD_MS = 2200     # this much silence adds a space
 
 # While the key is held, the pitch tells you what you've reached:
-# normal tone = dot, lower = dash, then higher at the two hold-to-clear points
-# (first = backspace one letter, second = delete the last word).
-# This is the starting state; there's also a switch for it under Advanced on the page.
+# normal tone = dot (home), then a lower note = dash, then two higher notes at the two hold-to-clear points
+# (first = backspace one letter, second = delete the last word). SCALE picks the notes (see scales.py) and
+# is also a menu under Advanced on the page. Each is built from TONE_HZ, so the dot stays your home note.
+# HOLD_CUES is the starting state of the switch under Advanced on the page.
 HOLD_CUES = True
-DASH_CUE_HZ = 480
-CLEAR_LETTER_CUE_HZ = 880
-CLEAR_WORD_CUE_HZ = 1200
+SCALE = "altered"
+# Goat mode only: the pitches its goat1/2/3.raw files were made at (tools/make_goat.py reads these).
+GOAT_STAGE_HZ = (480, 880, 1200)
 
 # ---- Goat mode -------------------------------------------------------------
 # Swap the beep for a goat. Needs the sample files on the Pico: see tools/make_goat.py and the README.

@@ -50,7 +50,7 @@ def stage_path(path, stage):
 
 def stage_hz():
     """The beep pitch for each stage: normal, dash hint, backspace hint, delete-word hint."""
-    return (config.TONE_HZ, config.DASH_CUE_HZ, config.CLEAR_LETTER_CUE_HZ, config.CLEAR_WORD_CUE_HZ)
+    return (config.TONE_HZ,) + tuple(config.GOAT_STAGE_HZ)
 
 
 def stage_ratios():

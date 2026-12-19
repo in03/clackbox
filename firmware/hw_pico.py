@@ -117,10 +117,10 @@ class PicoHW:
         else:
             self.sol.value(1 if on else 0)
 
-    def tone(self, on, freq=None):
+    def tone(self, on, freq=None, stage=None):
         f = freq or config.TONE_HZ
         if self.goat:
-            self._goat_tone(on, f)
+            self._goat_tone(on, f, stage)
         self._on = on
         self._freq = f
         self._apply()
@@ -134,6 +134,11 @@ class PicoHW:
             return                      # nothing changed: don't rebuild buffers (the fader sends the same value a lot)
         self.volume = percent
         self._tones = {}                # cached tone buffers were built at the old level
+        self._apply()
+
+    def drop_tones(self):
+        """The hold-cue notes changed (a new scale): forget the cached tone buffers."""
+        self._tones = {}
         self._apply()
 
     def set_goat(self, on):
@@ -193,8 +198,11 @@ class PicoHW:
         self._gstage, self._gmode, self._gpos = stage, mode, 0
         self._gfs[stage].seek(self._gh[stage][0])
 
-    def _goat_tone(self, on, freq):
-        stage = self._gstages.get(freq, 0)
+    def _goat_tone(self, on, freq, stage=None):
+        if stage is None:
+            stage = self._gstages.get(freq, 0)      # by pitch (the notes the goat files were made at)
+        elif self._gfs[stage] is None:
+            stage = 0                               # no file for that hint: it stays on the normal one
         if on and not self._gon:
             self._gon = True
             self._goat_start(stage, G_LOOP)
@@ -276,7 +284,7 @@ class PicoHW:
             else:
                 self._buf = self._silence
         elif self._on:
-            self.pwm.freq(self._freq)
+            self.pwm.freq(int(self._freq + 0.5))
             self.pwm.duty_u16(int(65535 * config.SPEAKER_DUTY * _level(self.volume)))
         else:
             self.pwm.duty_u16(0)

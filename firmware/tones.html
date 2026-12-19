@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Morse Pi tone lab</title>
+<style>
+:root{
+  --bg:#1d1814; --panel:#27211b; --panel2:#171310; --line:#46301a;
+  --fg:#eadfc0; --mute:#b8a97f; --amber:#ffb347; --amber-d:#a65f00;
+  --brass:linear-gradient(180deg,#f0d791,#c99a3b 50%,#a97a26 52%,#d9b361);
+  --brass-ink:#3a2608; --bar:#5a4526; --bar-on:#ffb347;
+  --sans:'Segoe UI',system-ui,-apple-system,Roboto,sans-serif;
+  --cond:Bahnschrift,'DIN Alternate','DIN Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);margin:0;
+  padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+main{max-width:980px;margin:0 auto}
+h1{font:700 40px/1.1 var(--cond);letter-spacing:.14em;text-transform:uppercase;margin:0 0 8px}
+.lede{margin:0 0 20px;color:var(--mute);max-width:62ch}
+.plate{display:inline-block;padding:6px 18px;border-radius:4px;background:var(--brass);color:var(--brass-ink);border:1px solid #3a2608;
+  font:700 14px/1.2 var(--cond);letter-spacing:.2em;margin-bottom:14px}
+.controls{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:flex-end;padding:16px;border-radius:10px;background:var(--panel);border:1px solid var(--line);margin-bottom:20px}
+.ctl{display:flex;flex-direction:column;gap:6px;min-width:0}
+.ctl>span,.ctl label span{font:600 13px/1 var(--cond);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.seg{display:flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{min-height:44px;padding:8px 14px;border:0;background:var(--panel2);color:var(--fg);font:600 15px var(--sans);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed="true"]{background:var(--brass);color:var(--brass-ink)}
+input[type=range]{width:170px;accent-color:var(--amber);min-height:44px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:16px}
+.card{display:flex;flex-direction:column;gap:12px;min-width:0;padding:16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.card h3{margin:0;font:700 22px/1.2 var(--cond);letter-spacing:.08em;text-transform:uppercase}
+.card p{margin:0;color:var(--mute);font-size:15px}
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}
+.step{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;min-width:0}
+.bar{width:100%;border-radius:4px;background:var(--bar);transition:background .08s,box-shadow .08s}
+.step.on .bar{background:var(--bar-on);box-shadow:0 0 12px rgba(255,179,71,.55)}
+.group{grid-column:1/-1;margin-top:8px}
+.group h2{margin:0;font:700 24px/1.2 var(--cond);letter-spacing:.12em;text-transform:uppercase}
+.group p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.step em{font:700 16px/1 var(--sans);font-style:normal;color:var(--amber);min-height:16px}
+.step b{font:700 13px/1.1 var(--cond);letter-spacing:.08em;text-transform:uppercase}
+.step small{font:600 13px/1 var(--sans);color:var(--mute)}
+.step.on small,.step.on b{color:var(--amber)}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{flex:1 1 90px;min-height:44px;padding:8px 12px;border-radius:8px;border:1px solid #2b1d08;background:var(--brass);color:var(--brass-ink);
+  font:700 15px var(--cond);letter-spacing:.08em;text-transform:uppercase;cursor:pointer;box-shadow:0 3px 0 #5a3d10}
+.btns button:active,.btns button.down{transform:translateY(2px);box-shadow:0 1px 0 #5a3d10}
+.btns .hold{background:linear-gradient(180deg,#40362b,#272019);color:#f3e6c0;border-color:#060403;box-shadow:0 3px 0 #060403;touch-action:none;user-select:none;-webkit-user-select:none}
+.here{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;background:var(--brass);color:var(--brass-ink);font:700 12px/1.3 var(--cond);letter-spacing:.1em;vertical-align:middle}
+.back{display:inline-block;margin:0 0 14px 14px;color:var(--mute);font-size:15px}
+.note{margin:24px 0 0;padding:14px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);font-size:15px}
+.note b{color:var(--fg)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style></head><body>
+
+<main>
+  <div class="plate">MORSE PI</div><a class="back" href="/">Back to the Morse Pi</a>
+  <h1>Tone lab</h1>
+  <p class="lede">While the key is held, its pitch steps through four notes: dot, dash, clear letter, clear word. The dot should sound like home, and each later note should lean harder away from it, so a backspace or a word delete never sounds like a natural ending. Each card retunes the four notes to a scale, with the interval from home under each note.</p>
+
+  <section class="controls" aria-label="Playback settings">
+    <div class="ctl"><span id="l-mode">Dash cue</span>
+      <div class="seg" role="group" aria-labelledby="l-mode">
+        <button type="button" data-mode="dips" aria-pressed="true">Dips below</button>
+        <button type="button" data-mode="climb" aria-pressed="false">Climbs up</button>
+      </div></div>
+    <div class="ctl"><span id="l-time">Timing</span>
+      <div class="seg" role="group" aria-labelledby="l-time">
+        <button type="button" data-time="short" aria-pressed="true">Quick preview</button>
+        <button type="button" data-time="real" aria-pressed="false">Real hold times</button>
+      </div></div>
+    <div class="ctl"><label for="vol"><span>Volume</span></label>
+      <input id="vol" type="range" min="0" max="100" value="25"></div>
+  </section>
+
+  <section class="grid" id="cards" aria-label="Scales"></section>
+
+  <p class="note"><b>Listening notes.</b> A laptop or phone speaker plays the low notes much better than the little speaker in the box will, so judge the order of the notes more than the richness. "Real hold times" uses your key's current settings: dash at 0.35 s, clear letter at 2 s, clear word at 3 s. The box itself uses "Dips below". It puts the dash on the note just under home, which leans back up toward it. "Tap SOS" shows what a keyed dash sounds like: it starts on the dot pitch and then steps to the dash pitch.</p>
+</main>
+
+<script>
+(function(){
+  var r=function(c){return Math.pow(2,c/1200)};
+  var ROOT=650; // exactly the dot pitch the firmware uses today
+  var LABELS=['Dot','Dash','Letter','Word'];
+  // climb = cents above the dot note for dot/dash/letter/word; below = where the dash goes in "dips" mode.
+  // lab = interval names, for reading: 1 is home, the rest are how far from home.
+  var UNRESOLVED=[
+    {id:'lyd',name:'Lydian',note:'Major with a raised fourth. The brightest and least tense of the lot: the raised fourth floats, the leading tone leans, the 9th hangs.',
+      climb:[0,600,1100,1400],lab:['1','\u266f4','7','9'],below:-100,blab:'7\u2193'},
+    {id:'lydaug',name:'Lydian augmented',note:'Lydian with a raised fifth too. Shimmering and weightless: nothing in it wants to land.',
+      climb:[0,600,800,1100],lab:['1','\u266f4','\u266f5','7'],below:-100,blab:'7\u2193'},
+    {id:'lyddom',fw:'lydian_dominant',name:'Lydian dominant',note:'Lydian with a flat seventh, the "overtone scale". Jazzy and leaning forward.',
+      climb:[0,600,1000,1400],lab:['1','\u266f4','\u266d7','9'],below:-200,blab:'\u266d7\u2193'},
+    {id:'hungm',name:'Hungarian minor (gypsy)',note:'The classic gypsy scale: two augmented seconds. Dark and restless.',
+      climb:[0,300,600,1100],lab:['1','\u266d3','\u266f4','7'],below:-100,blab:'7\u2193'},
+    {id:'dharm',fw:'double_harmonic',name:'Double harmonic (gypsy major)',note:'Flat second and flat sixth around a major third. Byzantine, desert-bazaar, very tense.',
+      climb:[0,100,800,1100],lab:['1','\u266d2','\u266d6','7'],below:-400,blab:'\u266d6\u2193'},
+    {id:'phryg',name:'Phrygian dominant',note:'Spanish and klezmer. The flat second grinds against home.',
+      climb:[0,100,800,1000],lab:['1','\u266d2','\u266d6','\u266d7'],below:-200,blab:'\u266d7\u2193'},
+    {id:'whole',fw:'whole_tone',name:'Whole tone',note:'Six equal steps, no home note: the dash is an augmented triad, so it floats, and the top note leans.',
+      climb:[0,400,800,1000],lab:['1','3','\u266f5','\u266d7'],below:-200,blab:'\u266d7\u2193'},
+    {id:'alt',fw:'altered',name:'Altered (super-locrian)',note:'The jazz scale for maximum unresolved tension: flat ninth, flat fifth, flat seventh.',
+      climb:[0,100,600,1000],lab:['1','\u266d2','\u266d5','\u266d7'],below:-200,blab:'\u266d7\u2193'},
+    {id:'oct',name:'Octatonic (diminished)',note:'Alternating half and whole steps. Tritone, then diminished seventh: a stack of minor thirds that never settles.',
+      climb:[0,600,900,1000],lab:['1','\u266d5','\u00b07','\u266d7'],below:-300,blab:'\u00b07\u2193'}
+  ];
+  var REFERENCE=[
+    {id:'now',name:'Current tones',note:'What the firmware does today.',fixed:[650,480,880,1200]},
+    {id:'triad',name:'Pure triad',note:'Root, third, fifth, octave in pure tuning. Lovely, but the top note sounds like an ending.',
+      climb:[0,386.31,701.96,1200],lab:['1','3','5','8'],below:-498.04,blab:'5\u2193'},
+    {id:'penta',fw:'pentatonic',name:'Major pentatonic',note:'Five notes that never clash, which is exactly why it resolves.',
+      climb:[0,400,700,1200],lab:['1','3','5','8'],below:-300,blab:'6\u2193'},
+    {id:'hira',fw:'hirajoshi',name:'Hirajoshi',note:'Japanese koto scale. Wistful, but it lands.',
+      climb:[0,300,700,1200],lab:['1','\u266d3','5','8'],below:-400,blab:'\u266d6\u2193'}
+  ];
+  var mode='dips', timing='short', vol=0.25, boxScale=null;
+  var ctx=null, master=null, live=[], timers=[];
+
+  function freqs(s){
+    if(s.fixed) return s.fixed;
+    var a=mode==='dips'?[s.climb[0],s.below,s.climb[2],s.climb[3]]:s.climb;
+    return a.map(function(c){return ROOT*r(c)});
+  }
+  function labs(s){
+    if(!s.lab) return ['','','',''];
+    return mode==='dips'?[s.lab[0],s.blab,s.lab[2],s.lab[3]]:s.lab;
+  }
+  function times(){ return timing==='real'?[0,0.35,2.0,3.0]:[0,0.7,1.4,2.1]; }
+
+  function ensure(){
+    if(!ctx){
+      var AC=window.AudioContext||window.webkitAudioContext;
+      ctx=new AC(); master=ctx.createGain(); master.gain.value=vol*vol; master.connect(ctx.destination);
+    }
+    if(ctx.state==='suspended') ctx.resume();
+  }
+  function voice(freq,t0){
+    var o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(freq,t0);
+    g.gain.setValueAtTime(0,t0); g.gain.linearRampToValueAtTime(1,t0+0.008);
+    o.connect(g); g.connect(master); o.start(t0);
+    var v={o:o,g:g}; live.push(v); return v;
+  }
+  function endAt(v,t){
+    v.g.gain.setValueAtTime(1,t); v.g.gain.linearRampToValueAtTime(0,t+0.015); v.o.stop(t+0.03);
+  }
+  function kill(v){
+    try{ var t=ctx.currentTime; v.g.gain.cancelScheduledValues(t); v.g.gain.setValueAtTime(v.g.gain.value,t);
+      v.g.gain.linearRampToValueAtTime(0,t+0.015); v.o.stop(t+0.03);}catch(e){}
+  }
+  function stopAll(){
+    if(ctx) live.forEach(kill);
+    live=[]; timers.forEach(clearTimeout); timers=[]; mark(null,-1);
+  }
+  function mark(id,i){
+    document.querySelectorAll('.step.on').forEach(function(e){e.classList.remove('on')});
+    if(id==null||i<0) return;
+    var e=document.querySelector('[data-card="'+id+'"] .step[data-i="'+i+'"]');
+    if(e) e.classList.add('on');
+  }
+  function later(ms,fn){ timers.push(setTimeout(fn,Math.max(0,ms))); }
+
+  function playHold(s){
+    ensure(); stopAll();
+    var f=freqs(s), T=times(), t0=ctx.currentTime+0.05, v=voice(f[0],t0);
+    for(var i=1;i<4;i++) v.o.frequency.setValueAtTime(f[i],t0+T[i]);
+    var end=t0+T[3]+0.7; endAt(v,end);
+    T.forEach(function(tt,i){ later((t0+tt-ctx.currentTime)*1000,function(){mark(s.id,i)}); });
+    later((end-ctx.currentTime)*1000,function(){mark(null,-1)});
+  }
+  function playSOS(s){
+    ensure(); stopAll();
+    var f=freqs(s), t=ctx.currentTime+0.05, DOT=0.12, GAP=0.12, DASH=0.55, LET=0.5;
+    var letters=[[0,0,0],[1,1,1],[0,0,0]];
+    letters.forEach(function(L,li){
+      L.forEach(function(d,ei){
+        var v=voice(f[0],t);
+        if(d){ v.o.frequency.setValueAtTime(f[1],t+0.35); endAt(v,t+DASH); t+=DASH; }
+        else { endAt(v,t+DOT); t+=DOT; }
+        if(ei<2) t+=GAP;
+      });
+      t+=LET;
+    });
+  }
+  function holdDown(s,btn,ev){
+    ensure(); stopAll();
+    try{btn.setPointerCapture(ev.pointerId)}catch(e){}
+    btn.classList.add('down');
+    var f=freqs(s), T=times(), t0=ctx.currentTime, v=voice(f[0],t0);
+    for(var i=1;i<4;i++) v.o.frequency.setValueAtTime(f[i],t0+T[i]);
+    T.forEach(function(tt,i){ later(tt*1000,function(){mark(s.id,i)}); });
+  }
+  function holdUp(btn){ btn.classList.remove('down'); stopAll(); }
+
+  function build(){
+    var host=document.getElementById('cards'); host.innerHTML='';
+    var lo=Math.log2(300), hi=Math.log2(1700);
+    function group(title,sub){
+      var h=document.createElement('div'); h.className='group';
+      h.innerHTML='<h2>'+title+'</h2><p>'+sub+'</p>'; host.appendChild(h);
+    }
+    function card(s){
+      var f=freqs(s), L=labs(s);
+      var el=document.createElement('article'); el.className='card'; el.setAttribute('data-card',s.id);
+      var steps=f.map(function(hz,i){
+        var h=Math.round(14+((Math.log2(hz)-lo)/(hi-lo))*76);
+        return '<div class="step" data-i="'+i+'"><div class="bar" style="height:'+h+'px"></div><b>'+LABELS[i]+'</b><small>'+Math.round(hz)+' Hz</small><em>'+(L[i]||'&nbsp;')+'</em></div>';
+      }).join('');
+      el.innerHTML='<h3>'+s.name+(s.fw&&s.fw===boxScale?' <span class="here">On your box</span>':'')+'</h3><p>'+s.note+'</p><div class="steps" style="min-height:130px">'+steps+'</div>'+
+        '<div class="btns"><button type="button" data-a="hold">Play the hold</button><button type="button" data-a="sos">Tap SOS</button>'+
+        '<button type="button" class="hold" data-a="press" aria-label="Press and hold to try the pitch steps">Press and hold</button></div>';
+      host.appendChild(el);
+      el.querySelector('[data-a="hold"]').addEventListener('click',function(){playHold(s)});
+      el.querySelector('[data-a="sos"]').addEventListener('click',function(){playSOS(s)});
+      var p=el.querySelector('[data-a="press"]');
+      p.addEventListener('pointerdown',function(e){e.preventDefault();holdDown(s,p,e)});
+      ['pointerup','pointercancel','lostpointercapture'].forEach(function(n){p.addEventListener(n,function(){holdUp(p)})});
+      p.addEventListener('contextmenu',function(e){e.preventDefault()});
+      p.addEventListener('keydown',function(e){ if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();holdDown(s,p,{pointerId:0});} });
+      p.addEventListener('keyup',function(e){ if(e.key===' '||e.key==='Enter'){holdUp(p);} });
+    }
+    group('Unresolved by design','The dot is home. Each later note is chosen to lean harder away from it, and the last one never settles.');
+    UNRESOLVED.forEach(card);
+    group('Resolving scales','The top note sounds like an ending. Pentatonic and Hirajoshi are on the box\u2019s menu too; the rest are for comparison.');
+    REFERENCE.forEach(card);
+  }
+
+  document.querySelectorAll('[data-mode]').forEach(function(b){
+    b.addEventListener('click',function(){
+      mode=b.getAttribute('data-mode'); stopAll();
+      document.querySelectorAll('[data-mode]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+      build();
+    });
+  });
+  document.querySelectorAll('[data-time]').forEach(function(b){
+    b.addEventListener('click',function(){
+      timing=b.getAttribute('data-time'); stopAll();
+      document.querySelectorAll('[data-time]').forEach(function(x){x.setAttribute('aria-pressed',x===b?'true':'false')});
+    });
+  });
+  document.getElementById('vol').addEventListener('input',function(e){
+    vol=e.target.value/100; if(master) master.gain.value=vol*vol;
+  });
+  build();
+  try{ fetch('/state').then(function(r){return r.json()}).then(function(j){ if(j&&j.scale){ boxScale=j.scale; build(); } }).catch(function(){}); }catch(e){}
+})();
+</script>
+</body></html>

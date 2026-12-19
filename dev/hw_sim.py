@@ -62,8 +62,10 @@ class SimHW:
             f.seek(self._goat_hdr[stage])
             return f.read()
 
-    def _goat_event(self, on, freq, **extra):
-        ev = {"on": on, "freq": freq, "goat": True, "stage": self._stage.get(freq, 0),
+    def _goat_event(self, on, freq, stage=None, **extra):
+        if stage is None:
+            stage = self._stage.get(freq, 0)
+        ev = {"on": on, "freq": freq, "goat": True, "stage": stage,
               "loops": [list(x) if x else None for x in self.goat_loops]}
         ev.update(extra)
         return ev
@@ -81,13 +83,16 @@ class SimHW:
     def set_virtual(self, down):
         self.virtual = down
 
-    def tone(self, on, freq=None):
+    def drop_tones(self):
+        pass                                      # nothing cached here: the browser makes the sound
+
+    def tone(self, on, freq=None, stage=None):
         f = freq or config.TONE_HZ
         if on and self.tone_on:
             if f != self._freq:                   # pitch change while sounding (hold cues)
                 self._freq = f
                 for q in self.listeners:
-                    q.put_nowait(self._goat_event(True, f) if self.goat else {"on": True, "freq": f})
+                    q.put_nowait(self._goat_event(True, f, stage) if self.goat else {"on": True, "freq": f})
             return
         if on == self.tone_on:
             return
@@ -96,7 +101,7 @@ class SimHW:
         now = time.monotonic()
         self.log.append((now, "tone", on))
         for q in self.listeners:
-            q.put_nowait(self._goat_event(on, f) if self.goat else {"on": on, "freq": f, "goat": False})
+            q.put_nowait(self._goat_event(on, f, stage) if self.goat else {"on": on, "freq": f, "goat": False})
         if not self.verbose:
             return
         if on:

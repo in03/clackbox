@@ -486,6 +486,14 @@ def goat_engine(hw_pico, config):
         hw.tone(False)
         hw._next_buf()
 
+        # a scale's own notes aren't the goat's pitches: the stage number says which version to play
+        hw.tone(True, 579.08, 1)
+        assert {v // 5000 for v in samples(hw._next_buf())} == {2}
+        hw.tone(True, 1158.17, 3)
+        assert {v // 5000 for v in samples(hw._next_buf())} == {4}
+        hw.tone(False)
+        hw._next_buf()
+
         # volume applies live
         config.I2S_MAX_AMPLITUDE = 1.0
         hw.set_volume(50)
@@ -575,9 +583,19 @@ def test_audio_and_pico_hw():
     b = audio.tone_buf(650)
     s = struct.unpack("<%dh" % (len(b) // 2), b)
     peak = int(32767 * 0.3)
-    period = int(22050 / 650 + 0.5)
+    import math
     assert s[0] == 0 and max(s) <= peak and min(s) >= -peak and max(s) > peak * 0.9
-    assert len(s) % period == 0 and s[period] == 0               # loops without a click
+    step = max(abs(x - y) for x, y in zip(s, s[1:]))
+    assert abs(s[-1] - s[0]) <= step                             # a whole number of cycles: loops without a click
+
+    def cents(f, got):
+        return abs(1200 * math.log2(got / f))
+
+    for f in (480, 523.25, 579.1, 650, 691.7, 919.2, 1000, 1160.3, 1245.3, 1300.1, 1463.3):   # every note of every scale and a few more
+        cyc, n = audio._fit(f, audio.RATE, 220)
+        assert 220 <= n <= 1100 and cents(f, cyc * audio.RATE / n) < 2, (f, cyc, n)
+        assert len(audio.tone_buf(f)) == 2 * n
+    assert cents(1200, int(22050 / 1200 + 0.5) and 22050 / int(22050 / 1200)) > 30   # what whole-sample rounding did to 1.2 kHz
     assert len(audio.silence_buf()) == 440
 
     m = types.ModuleType("machine")
@@ -724,16 +742,18 @@ async def hints_and_goat():
                 out.append(e["freq"])
         return out
 
+    import scales
+    cu = scales.cues(config.SCALE, config.TONE_HZ)
     app.dec.text = "ABC"
-    assert (await hold(1200))[:3] == [650, 480, 880]               # hints on: dot pitch, dash, backspace point
+    assert (await hold(1200))[:3] == [650, cu[1], cu[2]]           # hints on: dot pitch, dash, backspace point
     assert app.dec.text == "AB"
     assert settings(app, hints=False)["hints"] is False
     got = await hold(1200)
-    assert got[0] == 650 and 480 not in got and 880 not in got, got   # hints off: one steady tone...
-    assert app.dec.text == "A"                                     # ...but the backspace still happens
+    assert got == [650, cu[2], cu[0]], got                         # hints off: one steady tone, then only the answer chirp...
+    assert app.dec.text == "A"                                     # ...and the backspace still happens
     app.dec.text = "HI THERE"
     got = await hold(2300)
-    assert got[0] == 650 and 480 not in got and 880 not in got and 1200 not in got, got
+    assert got == [650, cu[3], cu[2], cu[0]], got
     assert app.dec.text == "HI ", app.dec.text                     # and so does the word delete (2 s)
     settings(app, hints=True)
 
@@ -770,7 +790,7 @@ async def hints_and_goat():
     await asyncio.sleep(0.3)
     ev = events()
     assert [e["on"] for e in ev] == [True, True, False], ev
-    assert ev[1]["freq"] == 480 and ev[1]["stage"] == 1 and ev[1]["goat"] is True
+    assert ev[1]["freq"] == cu[1] and ev[1]["stage"] == 1 and ev[1]["goat"] is True     # the stage rides along, whatever the scale
 
     app.handle("POST", "/beep", b"{}")                         # plain speaker test: an ordinary beep
     await asyncio.sleep(0.7)
@@ -929,7 +949,10 @@ async def integration():
         e = q.get_nowait()
         if e["on"]:
             freqs.append(e["freq"])
-    assert freqs[:4] == [650, 480, 880, 1200], freqs               # dot pitch, dash, 2 s, 3 s cues
+    import scales
+    c = scales.cues(config.SCALE, config.TONE_HZ)
+    assert freqs[:4] == list(c), freqs                             # dot pitch, dash, 2 s, 3 s cues
+    assert freqs[4:] == [c[3], c[2], c[0]], freqs                  # then the answer: back down to home
     print("hold-to-clear ok")
 
     # --- stop mid-message
@@ -940,6 +963,80 @@ async def integration():
     await asyncio.sleep(0.3)
     assert not app.tx_busy and not hw.sol_on
     print("stop ok")
+
+
+def scale_checks():
+    """scales.py, the Advanced-menu setting, and the /tones page."""
+    import tempfile
+
+    import config
+    import scales
+    from app import MorseApp
+    from hw_sim import SimHW
+
+    # every scale: dash below home but not a semitone (that is the start of Fur Elise), the later notes rise and stay in range
+    assert scales.DEFAULT == "altered" == config.SCALE and len(set(scales.ids())) == len(scales.SCALES) == 6
+    for name, label, dash, back, word in scales.SCALES:
+        assert -600 <= dash < 0 and dash != -100, name
+        assert 0 < back < word <= 1400, name
+        c = scales.cues(name, 650)
+        assert c[0] == 650 and c[1] < 650 < c[2] < c[3] <= 650 * 2 ** (1400 / 1200) + 0.01, (name, c)
+        assert 500 < c[1] and c[3] < 1500, (name, c)
+    assert scales.cues("altered", 650) == (650, 579.08, 919.24, 1158.17)
+    assert scales.cues("nonsense", 650) == scales.cues("altered", 650)
+    assert scales.cues("hirajoshi", 440)[3] == 880.0               # an octave is an octave
+    assert scales.valid("whole_tone") and not scales.valid("x") and not scales.valid(None) and not scales.valid(5)
+
+    # the page's menu offers exactly these, in this order, with the same names
+    html = open(os.path.join(HERE, "..", "firmware", "index.html")).read()
+    import re
+    opts = re.findall(r'<option value="([a-z_]+)">([^<]+)</option>', html[html.index('id="scale"'):])
+    assert opts[:len(scales.SCALES)] == [(n, l) for n, l, *_ in scales.SCALES], opts
+
+    # choosing one: validated, applied, saved and restored, reset puts the default back
+    d = tempfile.mkdtemp()
+    path = os.path.join(d, "settings.json")
+    hw = SimHW(verbose=False)
+    app = MorseApp(hw, "x", path)
+    assert app.state()["scale"] == "altered" and app._cues == scales.cues("altered", config.TONE_HZ)
+    app.handle("POST", "/settings", json.dumps({"scale": "lydian_dominant"}).encode())
+    assert app.state()["scale"] == "lydian_dominant" and app._cues == scales.cues("lydian_dominant", config.TONE_HZ)
+    app.handle("POST", "/settings", json.dumps({"scale": "bogus"}).encode())
+    app.handle("POST", "/settings", json.dumps({"scale": 7}).encode())
+    assert app.state()["scale"] == "lydian_dominant"               # junk is ignored
+    app._changed_at = 1
+    app.clock = 10000
+    asyncio.run(_save_once(app))
+    again = MorseApp(SimHW(verbose=False), "x", path)
+    assert again.scale == "lydian_dominant" and again._cues[3] > 1400
+    app.handle("POST", "/settings", json.dumps({"reset": True}).encode())
+    assert app.scale == "altered" and not os.path.exists(path)
+    # a hardware that caches tones is told to forget them
+    seen = []
+    hw.drop_tones = lambda: seen.append(1)
+    app.handle("POST", "/settings", json.dumps({"scale": "whole_tone"}).encode())
+    app.handle("POST", "/settings", json.dumps({"scale": "whole_tone"}).encode())
+    assert seen == [1]                                             # once per change, not per message
+
+    # /tones: served when the file is there, a 404 when it isn't
+    fw = os.path.join(HERE, "..", "firmware")
+    live = MorseApp(SimHW(verbose=False), os.path.join(fw, "index.html"))
+    assert live.file_for("GET", "/tones") == os.path.join(fw, "tones.html")
+    assert live.file_for("GET", "/tones/?x=1") == os.path.join(fw, "tones.html")
+    assert live.file_for("POST", "/tones") is None and live.file_for("GET", "/") == os.path.join(fw, "index.html")
+    st, ct, body = live.handle("GET", "/tones", b"")
+    assert st.startswith("200") and ct.startswith("text/html") and b"Tone lab" in body
+    gone = MorseApp(SimHW(verbose=False), os.path.join(d, "index.html"))
+    assert gone.file_for("GET", "/tones") is None
+    print("scales ok")
+
+
+async def _save_once(app):
+    app.start()
+    await asyncio.sleep(0.8)
+    for t in asyncio.all_tasks():
+        if t is not asyncio.current_task():
+            t.cancel()
 
 
 async def guard_checks():
@@ -1027,6 +1124,7 @@ if __name__ == "__main__":
     test_timing_and_log()
     test_goat_tool()
     test_audio_and_pico_hw()
+    scale_checks()
     asyncio.run(tx_clock())
     asyncio.run(live_feed())
     asyncio.run(saved_settings())

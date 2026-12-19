@@ -3,7 +3,7 @@
 Hardware-agnostic. `hw` is anything with:
     key_pressed() -> bool        key contact closed?
     solenoid(on)                 tap the key
-    tone(on, freq=None)          speaker on/off
+    tone(on, freq=None, stage=None)    speaker on/off (stage: which hold-cue note this is, for goat mode)
 Key -> text beeps from the key contact. Text -> Morse beeps straight from the sender
 (config.TX_BEEP_DIRECT), or from the key contact if that is switched off.
 """
@@ -17,6 +17,7 @@ except ImportError:  # old MicroPython
 
 import config
 import morse
+import scales
 
 try:
     _ticks, _diff = time.ticks_ms, time.ticks_diff
@@ -95,8 +96,8 @@ class MorseApp:
             self.goat = bool(config.GOAT_MODE)
             hw.set_goat(self.goat)
         self._cue = 0               # which pitch the held key is currently sounding
-        self._cues = (config.TONE_HZ, config.DASH_CUE_HZ,
-                      config.CLEAR_LETTER_CUE_HZ, config.CLEAR_WORD_CUE_HZ)
+        self.scale = config.SCALE if scales.valid(config.SCALE) else scales.DEFAULT
+        self._cues = scales.cues(self.scale, config.TONE_HZ)     # dot, dash, backspace, delete-word pitches
         self.queue = []
         self.tx_text = ""
         self.tx_pos = 0
@@ -155,7 +156,7 @@ class MorseApp:
                          else 1 if held > dec.dash_ms else 0)
                 if stage != self._cue:          # pitch steps tell you what a release would do
                     self._cue = stage
-                    hw.tone(True, self._cues[stage])
+                    hw.tone(True, self._cues[stage], stage)
             if not self.tx_busy and self.clock >= self.guard_until:
                 dec.tick(self.clock)
             await sleep_ms(2)
@@ -174,10 +175,11 @@ class MorseApp:
             self.dec.press(self.clock)
         else:
             ev = self.dec.release(self.clock)
+            c = self._cues              # on release the pitches come back down to home: the hold was the tension, this is the answer
             if ev == "clear_letter":
-                asyncio.create_task(self._feedback(((784, 70), (523, 120))))
+                asyncio.create_task(self._feedback(((c[2], 70), (c[0], 120))))
             elif ev == "clear_word":
-                asyncio.create_task(self._feedback(((784, 70), (587, 70), (392, 160))))
+                asyncio.create_task(self._feedback(((c[3], 70), (c[2], 70), (c[0], 160))))
 
     async def _feedback(self, notes):
         for freq, ms in notes:
@@ -318,6 +320,7 @@ class MorseApp:
             "clear_letter_ms": self.dec.clear_letter_ms,
             "clear_word_ms": self.dec.clear_word_ms,
             "hints": self.hints,
+            "scale": self.scale,
             "goat": self.goat,
             "goat_ok": bool(getattr(self.hw, "goat_ok", False)),
             "taps": [list(t) for t in self.dec.log],
@@ -351,6 +354,11 @@ class MorseApp:
                 self.hw.set_volume(vol)
         if "hints" in data:
             self.hints = bool(data["hints"])
+        if scales.valid(data.get("scale")) and data["scale"] != self.scale:
+            self.scale = data["scale"]
+            self._cues = scales.cues(self.scale, config.TONE_HZ)
+            if hasattr(self.hw, "drop_tones"):
+                self.hw.drop_tones()                # the cached tone buffers were for the old notes
         if "goat" in data and getattr(self.hw, "goat_ok", False):
             self.goat = bool(data["goat"])
             self.hw.set_goat(self.goat)
@@ -364,7 +372,7 @@ class MorseApp:
 
     def _settings_json(self):
         d = self.dec
-        return json.dumps({"tx_wpm": self.tx_wpm, "volume": self.volume, "hints": self.hints, "goat": self.goat,
+        return json.dumps({"tx_wpm": self.tx_wpm, "volume": self.volume, "hints": self.hints, "scale": self.scale, "goat": self.goat,
                            "dash_ms": d.dash_ms, "letter_ms": d.letter_ms, "word_ms": d.word_ms,
                            "clear_letter_ms": d.clear_letter_ms, "clear_word_ms": d.clear_word_ms})
 
@@ -389,6 +397,7 @@ class MorseApp:
         d.clear_letter_ms, d.clear_word_ms = config.CLEAR_LETTER_MS, config.CLEAR_WORD_MS
         d._order()
         self._apply_settings({"volume": config.VOLUME, "hints": bool(config.HOLD_CUES),
+                              "scale": config.SCALE if scales.valid(config.SCALE) else scales.DEFAULT,
                               "goat": bool(config.GOAT_MODE)})
         self._changed_at = None
         if self.settings_path:
@@ -424,9 +433,25 @@ class MorseApp:
             except Exception as e:
                 print("couldn't save settings:", e)
 
+    def _tones_path(self):
+        p = self.html_path
+        return p[:max(p.rfind("/"), p.rfind("\\")) + 1] + "tones.html"
+
     def file_for(self, method, path):
-        """The server sends the page itself, in pieces (see server.py), instead of through handle()."""
-        return self.html_path if method == "GET" and path.split("?")[0] == "/" else None
+        """The server sends the pages themselves, in pieces (see server.py), instead of through handle()."""
+        if method != "GET":
+            return None
+        path = path.split("?")[0]
+        if path == "/":
+            return self.html_path
+        if path in ("/tones", "/tones/"):       # the easter egg: the scale lab
+            try:
+                import os
+                os.stat(self._tones_path())
+                return self._tones_path()
+            except OSError:
+                return None                     # not on the box: handle() answers 404
+        return None
 
     def handle(self, method, path, body):
         """-> (status, content_type, payload_bytes)"""
@@ -435,6 +460,9 @@ class MorseApp:
             if method == "GET":
                 if path == "/":
                     with open(self.html_path, "rb") as f:
+                        return "200 OK", "text/html; charset=utf-8", f.read()
+                if path in ("/tones", "/tones/"):
+                    with open(self._tones_path(), "rb") as f:
                         return "200 OK", "text/html; charset=utf-8", f.read()
                 if path == "/state":
                     return self._json(self.state())
@@ -467,6 +495,8 @@ class MorseApp:
                 elif path == "/beep":       # speaker test, independent of the key input
                     if data.get("full") and self.goat and hasattr(self.hw, "goat_full"):
                         self.hw.goat_full()     # goat mode preview: the whole clip, tail and all
+                    elif data.get("cues"):      # the four hold notes of the chosen scale, for the Advanced menu
+                        asyncio.create_task(self._feedback(tuple((f, 260) for f in self._cues)))
                     else:
                         asyncio.create_task(self._feedback(((config.TONE_HZ, 500),)))
                 elif path == "/sim/key" and hasattr(self.hw, "set_virtual"):
