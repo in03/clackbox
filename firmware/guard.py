@@ -14,6 +14,8 @@ except ImportError:
     import uasyncio as asyncio
 
 STUCK_TICKS = 5         # seconds with no key-loop activity before we give up and restart
+OOM_LIMIT = 2           # failed requests within OOM_WINDOW seconds that cause a restart
+OOM_WINDOW = 60
 LOG = "crash.txt"
 
 
@@ -25,6 +27,9 @@ class Guard:
         self.min_free = None
         self._beat = -1
         self._stuck = 0
+        self.oom_count = 0
+        self._oom_tick = 0
+        app.oom_fn = self.note_oom
         self.last_crash = self._read_log()
         app.status_fn = self.report
 
@@ -63,6 +68,15 @@ class Guard:
         self._write_log(why)
         if self.reset:
             self.reset()
+
+    def note_oom(self):
+        """A web request ran out of memory. Once is a blip, twice within a minute means memory is stuck: restart."""
+        if self.oom_count and self.ticks - self._oom_tick > OOM_WINDOW:
+            self.oom_count = 0
+        self.oom_count += 1
+        self._oom_tick = self.ticks
+        if self.oom_count >= OOM_LIMIT:
+            self.crash("web requests out of memory %d times" % self.oom_count)
 
     def on_exception(self, loop, context):
         """asyncio calls this when a task dies with nobody waiting for it (it used to be a silent death)."""

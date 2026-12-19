@@ -115,6 +115,7 @@ class MorseApp:
         self.beat = 0               # ticks up every pass of the key loop; guard.py checks it is still going
         self.key_down = False       # debounced key state, so housekeeping can wait for quiet moments
         self.status_fn = None       # guard.py's report, shown at /mem
+        self.oom_fn = None          # guard.py's note_oom: called when a request runs out of memory
         self._load_settings()
 
     def start(self):
@@ -325,6 +326,17 @@ class MorseApp:
             "presses": self.presses,
         }
 
+    def out_of_memory(self):
+        """A request couldn't get memory. Free what we can and tell guard.py, which restarts the box if it keeps happening."""
+        try:
+            import gc
+            gc.collect()
+        except ImportError:
+            pass
+        if self.oom_fn:
+            self.oom_fn()
+        return "503 Service Unavailable", "text/plain", b"out of memory, try again"
+
     def _json(self, obj, status="200 OK"):
         return status, "application/json", json.dumps(obj).encode()
 
@@ -463,5 +475,7 @@ class MorseApp:
                     return self._json({"error": "not found"}, "404 Not Found")
                 return self._json(self.state())
             return self._json({"error": "not found"}, "404 Not Found")
+        except MemoryError:     # no block big enough, which fragmented memory can cause: see guard.py
+            return self.out_of_memory()
         except Exception as e:  # keep the server alive whatever the client sends
             return self._json({"error": str(e)}, "400 Bad Request")

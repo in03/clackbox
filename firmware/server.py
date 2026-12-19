@@ -55,8 +55,7 @@ async def _client(app, reader, writer):
     except Exception as e:
         print("http error:", e)
         if isinstance(e, MemoryError):
-            import gc
-            gc.collect()                # free what we can so the next request has room
+            app.out_of_memory()         # free what we can; repeated failures restart the box (guard.py)
     finally:
         try:
             writer.close()

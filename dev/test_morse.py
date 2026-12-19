@@ -989,6 +989,18 @@ async def guard_checks():
     assert resets == [2] and "task error" in open(log).read()
     g3.on_exception(None, {"exception": MemoryError()})            # out of memory: restart
     assert resets == [2, 3] and "out of memory" in open(log).read()
+    # a web request that runs out of memory: first is a blip, a second soon after restarts the box
+    app_m = MorseApp(SimHW(verbose=False), "x")
+    g4 = Guard(app_m, reset=lambda: resets.append(4), log_path=log)
+    status, ctype, body = app_m.out_of_memory()
+    assert status.startswith("503") and resets == [2, 3]
+    app_m.out_of_memory()
+    assert resets == [2, 3, 4] and "out of memory 2 times" in open(log).read()
+    g5 = Guard(MorseApp(SimHW(verbose=False), "x"), reset=lambda: resets.append(5), log_path=log)
+    g5.note_oom()
+    g5.ticks = 100                                      # a minute and more later: counts afresh
+    g5.note_oom()
+    assert resets == [2, 3, 4]
     print("guard ok")
 
 
