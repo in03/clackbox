@@ -1001,6 +1001,10 @@ async def guard_checks():
     g5.ticks = 100                                      # a minute and more later: counts afresh
     g5.note_oom()
     assert resets == [2, 3, 4]
+    m1 = os.path.getmtime(log)
+    g3._write_log(open(log).read())                     # same text again: file is left alone
+    g3._write_log("x" * 500)
+    assert os.path.getmtime(log) >= m1 and len(open(log).read()) == 200
     print("guard ok")
 
 

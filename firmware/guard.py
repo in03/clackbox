@@ -42,9 +42,12 @@ class Guard:
             return ""
 
     def _write_log(self, why):
+        why = why[:200]                 # one small file, overwritten: it can never grow
+        if why == self._read_log():
+            return                      # same reason again: don't wear the flash in a restart loop
         try:
             with open(self.log_path, "w") as f:
-                f.write(why[:200])
+                f.write(why)
         except Exception:
             pass                    # no room or no file system: still restart
 
