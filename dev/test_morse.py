@@ -1001,6 +1001,15 @@ async def guard_checks():
     g5.ticks = 100                                      # a minute and more later: counts afresh
     g5.note_oom()
     assert resets == [2, 3, 4]
+    import gc
+    from guard import biggest_block
+    assert biggest_block() == -1 and "biggest_block=-1" in g3.report()      # PC: can't tell
+    gc.mem_free = lambda: 1 << 20                       # pretend we're on a Pico with lots of memory
+    try:
+        assert biggest_block() == 131072
+        assert g3.min_block == 131072 and "lowest_block=131072" in g3.report()
+    finally:
+        del gc.mem_free
     m1 = os.path.getmtime(log)
     g3._write_log(open(log).read())                     # same text again: file is left alone
     g3._write_log("x" * 500)

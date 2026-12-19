@@ -19,12 +19,39 @@ OOM_WINDOW = 60
 LOG = "crash.txt"
 
 
+def biggest_block(limit=131072):
+    """The largest single block the heap can hand out right now, to the nearest KB. -1 where we can't tell (PC).
+    Fragmented memory fails big requests while plenty is 'free', so this is the number to watch."""
+    try:
+        free = gc.mem_free()
+    except AttributeError:
+        return -1
+    gc.collect()
+    lo, hi = 0, min(free, limit) // 1024
+    while lo < hi:
+        mid = (lo + hi + 1) // 2
+        b = None
+        try:
+            b = bytearray(mid * 1024)
+            ok = True
+        except MemoryError:
+            ok = False
+        b = None
+        gc.collect()
+        if ok:
+            lo = mid
+        else:
+            hi = mid - 1
+    return lo * 1024
+
+
 class Guard:
     def __init__(self, app, wdt=None, reset=None, log_path=LOG, period_ms=1000):
         self.app, self.wdt, self.reset = app, wdt, reset
         self.log_path, self.period_ms = log_path, period_ms
         self.ticks = 0
         self.min_free = None
+        self.min_block = None
         self._beat = -1
         self._stuck = 0
         self.oom_count = 0
@@ -56,8 +83,16 @@ class Guard:
             free, used = gc.mem_free(), gc.mem_alloc()
         except AttributeError:      # CPython (PC tests)
             free = used = -1
-        return ("free=%d used=%d lowest_free=%s uptime_s=%d\nlast restart reason: %s\n"
-                % (free, used, self.min_free, self.ticks * self.period_ms // 1000, self.last_crash or "none"))
+        block = self._note_block()
+        return ("free=%d used=%d lowest_free=%s\nbiggest_block=%d lowest_block=%s\nuptime_s=%d\nlast restart reason: %s\n"
+                % (free, used, self.min_free, block, self.min_block, self.ticks * self.period_ms // 1000,
+                   self.last_crash or "none"))
+
+    def _note_block(self):
+        block = biggest_block()
+        if block >= 0 and (self.min_block is None or block < self.min_block):
+            self.min_block = block
+        return block
 
     # ---- restart -------------------------------------------------------------------------------------
     def crash(self, why):
@@ -115,8 +150,10 @@ class Guard:
             return True
         if self.min_free is None or free < self.min_free:
             self.min_free = free
+        if self.ticks % 30 == 0 and self.app.is_idle():
+            self._note_block()          # watch the biggest block over time, not only when /mem is opened
         if self.ticks % 60 == 0:
-            print("mem free=%d lowest=%d" % (free, self.min_free))
+            print("mem free=%d lowest=%d biggest_block=%s lowest_block=%s" % (free, self.min_free, biggest_block(), self.min_block))
         return True
 
     async def run(self):
