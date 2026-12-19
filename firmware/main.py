@@ -25,6 +25,20 @@ def no_power_save(wlan):
         pass
 
 
+def set_country():
+    """Unset, the radio uses the most cautious worldwide rules (fewer channels, lower power)."""
+    if not config.WIFI_COUNTRY:
+        return
+    try:
+        network.country(config.WIFI_COUNTRY)
+    except Exception:
+        try:
+            import rp2
+            rp2.country(config.WIFI_COUNTRY)        # older MicroPython builds
+        except Exception:
+            pass
+
+
 def start_ap():
     ap = network.WLAN(network.AP_IF)
     ap.config(essid=config.AP_SSID, password=config.AP_PASSWORD)
@@ -36,6 +50,7 @@ def start_ap():
 
 
 def start_wifi():
+    set_country()
     if config.WIFI_MODE == "sta" and config.STA_SSID:
         try:
             network.hostname(config.HOSTNAME)

@@ -74,6 +74,7 @@ CLEAR_WORD_MS = 3000     # hold this long, then release: delete the last word
 #         Join it, then open http://192.168.4.1
 # "sta" = join your home wifi (falls back to "ap" if it can't connect).
 WIFI_MODE = "ap"
+WIFI_COUNTRY = "AU"         # radio rules for where the box lives; "" leaves the cautious worldwide default
 AP_SSID = "MorsePi"
 AP_PASSWORD = "morsecode"   # at least 8 characters
 STA_SSID = ""
