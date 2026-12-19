@@ -54,6 +54,9 @@ async def _client(app, reader, writer):
         await writer.drain()
     except Exception as e:
         print("http error:", e)
+        if isinstance(e, MemoryError):
+            import gc
+            gc.collect()                # free what we can so the next request has room
     finally:
         try:
             writer.close()

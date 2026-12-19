@@ -942,6 +942,56 @@ async def integration():
     print("stop ok")
 
 
+async def guard_checks():
+    """guard.py: feeds the watchdog while the key loop lives, restarts when it stops or memory runs out."""
+    import tempfile
+    from guard import Guard, STUCK_TICKS
+    from hw_sim import SimHW
+    log = os.path.join(tempfile.mkdtemp(), "crash.txt")
+
+    class Wdt:
+        fed = 0
+
+        def feed(self):
+            self.fed += 1
+
+    resets = []
+    hw = SimHW(verbose=False)
+    app = MorseApp(hw, "x")
+    app.start()
+    g = Guard(app, wdt=Wdt(), reset=lambda: resets.append(1), log_path=log)
+    assert app.handle("GET", "/mem", b"")[0] == "200 OK"
+    assert "last restart reason: none" in app.handle("GET", "/mem", b"")[2].decode()
+    for _ in range(STUCK_TICKS + 3):                    # a healthy box: the watchdog is fed, no restart
+        await asyncio.sleep(0.02)
+        assert g.tick()
+    assert g.wdt.fed == STUCK_TICKS + 3 and not resets and not os.path.exists(log)
+    assert app.is_idle()
+    app.tx_busy = True
+    assert not app.is_idle()
+    app.tx_busy = False
+
+    dead = MorseApp(SimHW(verbose=False), "x")          # never started: its key loop never ticks
+    dead.hw.solenoid(True)
+    g2 = Guard(dead, wdt=Wdt(), reset=lambda: resets.append(2), log_path=log)
+    seen = []
+    while not seen or seen[-1]:                         # run() stops at the first False, so does this
+        seen.append(g2.tick())
+        assert len(seen) <= STUCK_TICKS + 2
+    assert len(seen) == STUCK_TICKS + 1 and resets == [2], (seen, resets)
+    assert g2.wdt.fed == STUCK_TICKS                    # the tick that gave up did not feed it
+    assert not dead.hw.sol_on                           # tap released before the restart
+    assert "key loop stopped" in open(log).read()
+    g3 = Guard(app, reset=lambda: resets.append(3), log_path=log)   # next boot reads why
+    assert "key loop stopped" in app.handle("GET", "/mem", b"")[2].decode()
+
+    g3.on_exception(None, {"exception": ValueError("x")})           # logged, but no restart
+    assert resets == [2] and "task error" in open(log).read()
+    g3.on_exception(None, {"exception": MemoryError()})            # out of memory: restart
+    assert resets == [2, 3] and "out of memory" in open(log).read()
+    print("guard ok")
+
+
 if __name__ == "__main__":
     test_encode()
     test_roundtrip()
@@ -956,4 +1006,5 @@ if __name__ == "__main__":
     asyncio.run(saved_settings())
     asyncio.run(integration())
     asyncio.run(hints_and_goat())
+    asyncio.run(guard_checks())
     print("ALL OK")

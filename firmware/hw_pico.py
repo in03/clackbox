@@ -129,7 +129,10 @@ class PicoHW:
 
     def set_volume(self, percent):
         """0-100. Takes effect straight away, even mid-beep."""
-        self.volume = max(0, min(100, int(percent)))
+        percent = max(0, min(100, int(percent)))
+        if percent == self.volume:
+            return                      # nothing changed: don't rebuild buffers (the fader sends the same value a lot)
+        self.volume = percent
         self._tones = {}                # cached tone buffers were built at the old level
         self._apply()
 

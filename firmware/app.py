@@ -112,6 +112,9 @@ class MorseApp:
         self._sig_last = None
         self._saved = None          # the settings file as last written or read
         self._changed_at = None     # when a setting last changed and hasn't been saved yet
+        self.beat = 0               # ticks up every pass of the key loop; guard.py checks it is still going
+        self.key_down = False       # debounced key state, so housekeeping can wait for quiet moments
+        self.status_fn = None       # guard.py's report, shown at /mem
         self._load_settings()
 
     def start(self):
@@ -131,6 +134,7 @@ class MorseApp:
         cand = False
         cand_since = 0
         while True:
+            self.beat += 1
             now = _ticks()
             self.clock += _diff(now, last)
             last = now
@@ -140,6 +144,7 @@ class MorseApp:
                 cand_since = self.clock
             if cand != stable and self.clock - cand_since >= config.DEBOUNCE_MS:
                 stable = cand
+                self.key_down = stable
                 if not (self.tx_busy and config.TX_BEEP_DIRECT):
                     hw.tone(stable)         # beep follows the key contact
                 self._on_edge(stable)
@@ -153,6 +158,10 @@ class MorseApp:
             if not self.tx_busy and self.clock >= self.guard_until:
                 dec.tick(self.clock)
             await sleep_ms(2)
+
+    def is_idle(self):
+        """Nothing is beeping, tapping or being keyed: a safe moment for memory cleanup."""
+        return not (self.tx_busy or self.key_down or getattr(self.hw, "_on", False))
 
     def _on_edge(self, pressed):
         if pressed:
@@ -417,6 +426,8 @@ class MorseApp:
                         return "200 OK", "text/html; charset=utf-8", f.read()
                 if path == "/state":
                     return self._json(self.state())
+                if path == "/mem":      # for diagnosing crashes: free memory and why the box last restarted
+                    return "200 OK", "text/plain", (self.status_fn() if self.status_fn else "no guard").encode()
                 if path == "/favicon.ico":
                     return "204 No Content", "text/plain", b""
             elif method == "POST":

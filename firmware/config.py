@@ -80,3 +80,9 @@ STA_SSID = ""
 STA_PASSWORD = ""
 HOSTNAME = "morsepi"        # STA mode: http://morsepi.local on most networks
 PORT = 80
+
+# ---- Self-protection (guard.py) ----------------------------------------------
+# Restarts the box by itself if it runs out of memory or the key loop stops, and tidies memory when idle.
+# 0 turns the hardware watchdog off. While it is on, a program stopped at the REPL (Ctrl-C) is reset after
+# about WATCHDOG_MS: set this to 0 while you are editing the box, then put it back.
+WATCHDOG_MS = 8000       # at most 8388

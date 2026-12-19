@@ -1,4 +1,5 @@
 """Runs automatically on power-up."""
+import gc
 import time
 
 try:
@@ -6,12 +7,14 @@ try:
 except ImportError:
     import uasyncio as asyncio
 
+import machine
 import network
 
 import config
 import server
 from app import MorseApp
 from hw_pico import PicoHW
+from guard import Guard
 
 
 def no_power_save(wlan):
@@ -52,14 +55,33 @@ def start_wifi():
 
 
 async def main():
+    gc.collect()
+    gc.threshold(gc.mem_free() // 4 + gc.mem_alloc())     # tidy up as we go, not only when memory runs out
     hw = PicoHW()
     app = MorseApp(hw, settings_path="settings.json")
     ip = start_wifi()
     print("MorsePi ready: http://%s:%d" % (ip, config.PORT))
     app.start()
     await server.serve(app, "0.0.0.0", config.PORT)
+    guard = Guard(app, reset=machine.reset)
+    guard.install()
+    if config.WATCHDOG_MS:                  # only now: wifi start-up can take a while, and a watchdog can't be stopped
+        guard.wdt = machine.WDT(timeout=min(8388, config.WATCHDOG_MS))
+    asyncio.create_task(guard.run())
     while True:
         await asyncio.sleep(3600)
 
 
-asyncio.run(main())
+try:
+    asyncio.run(main())
+except Exception as e:                      # a crash at start-up stays visible; a later one restarts the box
+    import sys
+    sys.print_exception(e)
+    if time.ticks_ms() > 15000:
+        try:
+            with open("crash.txt", "w") as f:
+                f.write("main stopped: %r" % (e,))
+        except Exception:
+            pass
+        machine.reset()
+    raise

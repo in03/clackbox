@@ -141,3 +141,7 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
   the defaults in `config.py` and deletes that file; deleting `settings.json` by hand does the same. If you change a
   default in `config.py`, reset (or delete `settings.json`) for it to take effect. The simulator keeps its own copy in
   `dev/sim_settings.json`.
+
+## Self-protection (guard.py)
+
+The box restarts itself if it runs out of memory or the key loop stops, tidies memory when nothing is beeping, and keeps a hardware watchdog fed only while the key loop is alive. Open `http://192.168.4.1/mem` to see free memory, the lowest it has been, and why the box last restarted (stored in `crash.txt` on the Pico). Set `WATCHDOG_MS = 0` in `config.py` while you are editing over USB: with the watchdog on, a program stopped at the REPL is reset after about 8 seconds. Copy `guard.py` along with `main.py`, `app.py`, `server.py`, `hw_pico.py` and `config.py`.
