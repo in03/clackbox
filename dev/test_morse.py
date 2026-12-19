@@ -1007,7 +1007,8 @@ async def guard_checks():
     gc.mem_free = lambda: 1 << 20                       # pretend we're on a Pico with lots of memory
     try:
         assert biggest_block() == 131072
-        assert g3.min_block == 131072 and "lowest_block=131072" in g3.report()
+        text = g3.report()                              # report() is what records the lowest value
+        assert "biggest_block=131072" in text and g3.min_block == 131072 and "lowest_block=131072" in text
     finally:
         del gc.mem_free
     m1 = os.path.getmtime(log)
