@@ -129,8 +129,8 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
 ## Behaviour notes
 
 - The web page has two tabs, Text to Morse and Morse to text. The first time a browser opens it, a short tour
-  runs (remembered in that browser's local storage); the **?** button at the top right reopens the instructions and
-  can replay the tour. The dot-dash button beside it slides a Morse alphabet up from the bottom of the page and keeps
+  runs (remembered in that browser's local storage); the **?** button at the top right replays it. The tour points at the
+  dot-dash button beside it, which slides a Morse alphabet up from the bottom of the page and keeps
   it there while you work; close it with its x, the same button, or Esc. The last few taps (dots, dashes and the pauses
   between them, in milliseconds) sit above the timing sliders under **Advanced** on the Morse to text tab, and stay in
   view while you scroll the sliders.

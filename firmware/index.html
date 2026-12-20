@@ -175,7 +175,21 @@ textarea::placeholder{color:rgba(42,32,23,.45)}
 .link{padding:10px 6px;border:0;background:none;cursor:pointer;color:#5a4620;text-decoration:underline;font:inherit}
 .abc{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:4px 10px;font:15px var(--type)}
 .abc b{display:inline-block;width:1.4ch;margin-right:.6ch}
-body.spot #helpBtn{position:relative;z-index:60;animation:glow 1.1s ease-in-out infinite alternate}
+/* the button the current tour step is talking about */
+.spotlit{position:relative;z-index:60;animation:glow 1.1s ease-in-out infinite alternate}
+/* the cursor colours, shown in the "Fix a mistake" step */
+.cdemo{display:grid;gap:6px;margin:10px 0 12px}
+.crow{display:grid;grid-template-columns:minmax(0,9.4em) 1fr;gap:10px;align-items:center;padding:5px 6px;border-radius:6px;font-size:14.5px;line-height:1.3;transition:background .3s,box-shadow .3s}
+.crow.on{background:rgba(255,255,255,.4);box-shadow:0 0 0 1.5px #9a8450}
+.cmini{white-space:pre;overflow:hidden;padding:7px 8px;border-radius:4px;background:#17110a;color:var(--amber);font:15px/1.2 var(--type);box-shadow:inset 0 1px 4px #000}
+.cmini mark{color:inherit;border-radius:2px}
+.cmini .my{background:rgba(255,210,63,.5)}
+.cmini .mr{background:rgba(255,90,60,.4)}
+.ccur{display:inline-block;width:.62em;height:1.05em;margin-left:2px;vertical-align:-.17em;border-radius:1px}
+.g0{background:#8a8374}.g1{background:#78c25f}.g2{background:#ffd23f}.g3{background:#ff5a3c}
+#sheet{display:flex;flex-direction:column;overflow:hidden}
+.sbody{min-height:0;overflow:auto;overscroll-behavior:contain}
+#sheet .nav{flex:none}
 @keyframes glow{to{box-shadow:0 3px 0 #4a3210,0 0 0 5px rgba(255,179,71,.35),0 0 22px 6px rgba(255,179,71,.6)}}
 
 /* ---- Morse reference: a panel that slides up from the bottom and stays while you work ---- */
@@ -568,42 +582,50 @@ async function poll(){
 }
 
 /* ---------- help and first-visit tour ---------- */
-const STEPS=[
- ["About this box",
-  "<p>Our family went with second-hand gifts this Christmas, so I picked up a vintage Soviet-era Morse key from Ukraine and wondered whether I could wire it to a Raspberry Pi and make it interactive. This is the first complete version.</p><p>Everything here runs on the little board inside the box. There is no internet or account involved.</p>"],
- ["Two ways to play",
+const STEPS=[                                      // [title, body, id of the button to point at]
+ ["Welcome",
+  "<p>MorsePi is an interactive Morse trainer. It allows encoding and decoding morse code with a real morse key.</p>"],
+ ["Two modes",
   "<p><b>Text to Morse:</b> type a message and the box taps it out on its key, with a beep for every dot and dash.</p><p><b>Morse to text:</b> tap the key yourself and your message appears on the screen.</p>"],
  ["Text to Morse",
   "<p>Type something out in plain text in this app, and send it for the key to tap through as Morse code. Change the speed and stop the transmission as needed.</p><p>Note, unsupported characters are skipped with a warning.</p>"],
  ["Morse to text",
-  "<p>Use the key to send Morse and the app will decode it. Press the key briefly for a dot, and hold it a little longer for a dash.</p><p>The blinking cursor shows where you are. It stays green while you are in the middle of a word, and turns grey after a long enough pause, which means your next tap starts a new word. Working from the reference card? Lengthen the word pause in Advanced so you have time to look up each letter.</p><p>If letters run together or split apart, the other timing sliders in Advanced can sort that out.</p>"],
+  "<p>Tap the key to write in Morse. Press it briefly for a dot, and a little longer for a dash. When you pause, the app turns your dots and dashes into a letter.</p><p>New to Morse? Tap the glowing button above, the one with a dot and a dash on it, to open the Morse alphabet. It stays at the bottom of the screen while you tap, so you can read it as you go.</p><p>Finding each letter takes a while, and a long gap can make the app think you have started a new word. To give yourself time, open <b>Advanced</b> below the key and slide <b>A pause this long starts a new word</b> up to the right.</p>",
+  "refBtn"],
  ["Fix a mistake",
-  "<p>Hold the key down and listen. The pitch changes as you hold, and you count the changes.</p><p>The first change just means a dash. Let go after the <b>second</b> change to backspace the last letter, and the cursor turns yellow. Let go after the <b>third</b> to delete the last word, and the cursor turns red.</p><p>If you have turned the pitch hints off in Advanced, go by the cursor colour instead. The <b>Clear</b> button in the app clears everything.</p>"],
+  "<p>Hold the key down and listen. The pitch changes as you hold, and the cursor changes colour to match.</p>"+
+  "<div class=cdemo>"+
+  "<div class=crow><span class=cmini>HI THERE <i class='ccur g0'></i></span><span><b>Grey:</b> waiting. Your next tap starts a new word.</span></div>"+
+  "<div class=crow><span class=cmini>HI THERE<i class='ccur g1'></i></span><span><b>Green:</b> you are in the middle of a word.</span></div>"+
+  "<div class=crow><span class=cmini>HI THER<mark class=my>E</mark><i class='ccur g2'></i></span><span><b>Yellow:</b> after two pitch changes. Let go now to backspace the last letter.</span></div>"+
+  "<div class=crow><span class=cmini>HI <mark class=mr>THERE</mark><i class='ccur g3'></i></span><span><b>Red:</b> after three pitch changes. Let go now to delete the last word.</span></div>"+
+  "</div><p>The first pitch change only means a dash. If you have turned the pitch hints off in Advanced, go by the cursor colour. The <b>Clear</b> button in the app clears everything.</p>"],
  ["Find this again",
-  "<p>Tap the <b>?</b> button at the top right whenever you want these instructions back. The button beside it opens a Morse alphabet that stays at the bottom of the page while you work.</p>"]
+  "<p>Tap the <b>?</b> button at the top right whenever you want to see this tour again. The button beside it opens the Morse alphabet.</p>",
+  "helpBtn"]
 ];
-let hmode=null,hstep=0,lastFocus=null;
+let hmode=null,hstep=0,lastFocus=null,demoT=0;
+function demoStop(){clearInterval(demoT);demoT=0}
+function demoStart(){                              // light up the cursor colours one after another, like a real hold
+  const rows=[...$("sheet").querySelectorAll(".crow")];
+  if(!rows.length||matchMedia("(prefers-reduced-motion: reduce)").matches)return;
+  let i=0;const go=()=>{rows.forEach((r,j)=>r.classList.toggle("on",j===i));i=(i+1)%rows.length};
+  go();demoT=setInterval(go,1800);
+}
 function helpDraw(){
-  const sh=$("sheet"),last=hstep===STEPS.length-1;
-  let h;
-  if(hmode==="tour"){
-    const [t,b]=STEPS[hstep];
-    h="<h2 id=ht>"+t+"</h2>"+b+"<div class=nav><div class=dots role=img aria-label='Step "+(hstep+1)+" of "+STEPS.length+"'>"+
-      STEPS.map((_,i)=>"<i"+(i===hstep?" class=on":"")+"></i>").join("")+"</div><div class=btns>"+
-      (last?"":"<button class=link data-a=skip>Skip</button>")+
-      (hstep?"<button class='btn dark sm' data-a=back>Back</button>":"")+
-      "<button class='btn sm' id=hnext data-a=next>"+(last?"Got it":"Next")+"</button></div></div>";
-  }else{
-    h="<h2 id=ht>How to use Morse Pi</h2>"+STEPS.slice(0,-1).map(([t,b])=>"<h3>"+t+"</h3>"+b).join("")+
-      "<div class=nav><button class=link data-a=tour>Replay the tour</button>"+
-      "<div class=btns><button class='btn sm' id=hnext data-a=close>Close</button></div></div>";
-  }
-  sh.innerHTML=h;sh.scrollTop=0;
-  const spot=hmode==="tour"&&last;
-  document.body.classList.toggle("spot",spot);
+  const sh=$("sheet"),last=hstep===STEPS.length-1,[t,b,spot]=STEPS[hstep];
+  demoStop();
+  sh.innerHTML="<div class=sbody><h2 id=ht>"+t+"</h2>"+b+"</div><div class=nav><div class=dots role=img aria-label='Step "+(hstep+1)+" of "+STEPS.length+"'>"+
+    STEPS.map((_,i)=>"<i"+(i===hstep?" class=on":"")+"></i>").join("")+"</div><div class=btns>"+
+    (last?"":"<button class=link data-a=skip>Skip</button>")+
+    (hstep?"<button class='btn dark sm' data-a=back>Back</button>":"")+
+    "<button class='btn sm' id=hnext data-a=next>"+(last?"Got it":"Next")+"</button></div></div>";
+  document.querySelectorAll(".spotlit").forEach(e=>e.classList.remove("spotlit"));
   $("arrow").hidden=!spot;
-  if(spot){const r=$("helpBtn").getBoundingClientRect(),sr=sh.getBoundingClientRect();
+  if(spot){const el=$(spot);el.classList.add("spotlit");
+    const r=el.getBoundingClientRect(),sr=sh.getBoundingClientRect();
     $("arrow").style.left=(r.left+r.width/2-12)+"px";$("arrow").style.top=(sr.top-12)+"px"}
+  demoStart();
   $("hnext").focus({preventScroll:true});
 }
 function helpOpen(mode){
@@ -613,7 +635,8 @@ function helpOpen(mode){
 }
 function helpClose(){
   if(!hmode)return;
-  hmode=null;$("help").hidden=true;$("app").inert=false;document.body.classList.remove("spot");
+  hmode=null;demoStop();$("help").hidden=true;$("app").inert=false;
+  document.querySelectorAll(".spotlit").forEach(e=>e.classList.remove("spotlit"));$("arrow").hidden=true;
   $("helpBtn").setAttribute("aria-expanded","false");
   if(lastFocus&&lastFocus.focus)lastFocus.focus();
 }
@@ -622,10 +645,9 @@ $("sheet").addEventListener("click",e=>{
   if(a==="next"){if(hstep<STEPS.length-1){hstep++;helpDraw()}else helpClose()}
   else if(a==="back"){hstep--;helpDraw()}
   else if(a==="skip"||a==="close")helpClose();
-  else if(a==="tour"){hmode="tour";hstep=0;helpDraw()}
 });
 $("help").addEventListener("click",e=>{if(e.target===$("help"))helpClose()});
-$("helpBtn").onclick=()=>{if(hmode==="ref")helpClose();else helpOpen("ref")};
+$("helpBtn").onclick=()=>{if(hmode)helpClose();else helpOpen("tour")};
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(hmode)helpClose();else if(refOpen())refSet(false)}});
 
 /* ---------- Morse alphabet panel ---------- */
