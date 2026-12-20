@@ -85,9 +85,12 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
 - **Pitch hints while you hold the key** (`HOLD_CUES`, also a switch under Advanced): normal pitch = dot, lower once you pass
   the dash point, higher at the backspace point and higher again at the word-delete point. Switched off, the timing still
   applies; you just get one steady tone.
+- **Cursor colour** (Morse to text screen): the blinking block cursor shows where you are without any extra beeps.
+  Grey = between words (a new word would start), green = in the middle of a word, yellow = releasing the key now would
+  backspace a letter, red = it would delete the word. It follows the held key even with the pitch hints switched off.
 - **Scale for the pitch hints** (`SCALE`, also a menu under Advanced that plays the four notes when you pick one): the dot
   (`TONE_HZ`, 650 Hz) is home and the hold notes are chosen to lean away from it rather than settle, so a backspace never
-  sounds like the end of a tune. The choices are in `firmware/scales.py` (altered, the default, Lydian dominant, whole tone,
+  sounds like the end of a tune. The choices are in `firmware/scales.py` (Lydian dominant, the default, altered, whole tone,
   Hirajoshi, major pentatonic, double harmonic); each is three offsets in cents from the dot. Tones are built to land
   within about a cent of the pitch (a buffer of a few cycles), because rounding to a whole number of samples
   per cycle would put the higher notes up to a third of a piano key out of tune. The release chirps use the same scale.

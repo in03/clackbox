@@ -115,6 +115,7 @@ class MorseApp:
         self._changed_at = None     # when a setting last changed and hasn't been saved yet
         self.beat = 0               # ticks up every pass of the key loop; guard.py checks it is still going
         self.key_down = False       # debounced key state, so housekeeping can wait for quiet moments
+        self.hold = 0               # 0 dot, 1 dash, 2 backspace, 3 delete-word: how far the held key has got
         self.status_fn = None       # guard.py's report, shown at /mem
         self.oom_fn = None          # guard.py's note_oom: called when a request runs out of memory
         self._load_settings()
@@ -150,13 +151,16 @@ class MorseApp:
                 if not (self.tx_busy and config.TX_BEEP_DIRECT):
                     hw.tone(stable)         # beep follows the key contact
                 self._on_edge(stable)
-            if stable and self.hints and dec.down_at is not None:
+            if stable and dec.down_at is not None:
                 held = self.clock - dec.down_at
                 stage = (3 if held >= dec.clear_word_ms else 2 if held >= dec.clear_letter_ms
                          else 1 if held > dec.dash_ms else 0)
-                if stage != self._cue:          # pitch steps tell you what a release would do
+                self.hold = stage               # what a release would do: the page's cursor colour shows it
+                if self.hints and stage != self._cue:       # and so do the pitch steps
                     self._cue = stage
                     hw.tone(True, self._cues[stage], stage)
+            elif self.hold:
+                self.hold = 0
             if not self.tx_busy and self.clock >= self.guard_until:
                 dec.tick(self.clock)
             await sleep_ms(2)
@@ -249,7 +253,7 @@ class MorseApp:
         d = self.dec
         return (d.text, d.cur, self.tx_busy, self.tx_text, len(self.queue), None if self.tx_busy else self.presses, self.tx_wpm,
                 self.volume, d.dash_ms, d.letter_ms, d.word_ms, d.clear_letter_ms, d.clear_word_ms,
-                self.hints, self.goat, len(d.log), d.log[-1] if d.log else None)
+                self.hints, self.goat, self.hold, len(d.log), d.log[-1] if d.log else None)
 
     def _push_state(self):
         f = self._feed
@@ -320,6 +324,7 @@ class MorseApp:
             "clear_letter_ms": self.dec.clear_letter_ms,
             "clear_word_ms": self.dec.clear_word_ms,
             "hints": self.hints,
+            "hold": self.hold,
             "scale": self.scale,
             "goat": self.goat,
             "goat_ok": bool(getattr(self.hw, "goat_ok", False)),

@@ -116,7 +116,11 @@ textarea::placeholder{color:rgba(42,32,23,.45)}
 #rxhint{margin:0;max-width:24ch;color:#8a6420;font:17px/1.45 var(--sans)}
 #rx{color:var(--amber);font:600 28px/1.3 var(--mono);letter-spacing:.06em;white-space:pre-wrap;word-break:break-word;text-shadow:0 0 9px rgba(255,160,30,.55)}
 #pend{min-height:1.5em;color:#ffd58a;font:24px/1.5 var(--mono);letter-spacing:.25em;text-shadow:0 0 8px rgba(255,170,40,.6)}
-#pend::after{content:"\258C";color:var(--amber);animation:blink 1.1s steps(1) infinite}
+#pend::after{content:"\258C";color:#8a8374;animation:blink 1.1s steps(1) infinite}
+/* the cursor says where you are: grey = between words, green = in a word, yellow = a release would backspace, red = it would delete the word */
+#pend[data-c=g]::after{color:#78c25f;text-shadow:0 0 8px rgba(120,194,95,.7)}
+#pend[data-c=y]::after{color:#ffd23f;text-shadow:0 0 8px rgba(255,210,63,.8);animation:none}
+#pend[data-c=r]::after{color:#ff5a3c;text-shadow:0 0 9px rgba(255,90,60,.85);animation:none}
 @keyframes blink{50%{opacity:0}}
 
 /* ---- advanced ---- */
@@ -246,7 +250,7 @@ body.refopen{padding-bottom:calc(min(46vh,420px) + 12px)}
         <div class="srow"><label for="clearl">Hold this long to backspace a letter</label><span id="clearlv" class="val"></span><input id="clearl" type="range" min="500" max="4000" step="50"></div>
         <div class="srow"><label for="clearw">Hold this long to delete the last word</label><span id="clearwv" class="val"></span><input id="clearw" type="range" min="1000" max="6000" step="50"></div>
         <label class="sw"><span>Pitch hints while holding the key</span><input id="hints" type="checkbox" role="switch"></label>
-        <div class="pick"><label for="scale">Scale for the pitch hints</label><select id="scale"><option value="altered">Altered (super-locrian)</option><option value="lydian_dominant">Lydian dominant</option><option value="whole_tone">Whole tone</option><option value="hirajoshi">Hirajoshi</option><option value="pentatonic">Major pentatonic</option><option value="double_harmonic">Double harmonic</option></select></div>
+        <div class="pick"><label for="scale">Scale for the pitch hints</label><select id="scale"><option value="lydian_dominant">Lydian dominant</option><option value="altered">Altered (super-locrian)</option><option value="whole_tone">Whole tone</option><option value="hirajoshi">Hirajoshi</option><option value="pentatonic">Major pentatonic</option><option value="double_harmonic">Double harmonic</option></select></div>
         <button id="reset" class="btn dark sm">Reset all settings</button>
         <p class="small">Key input closed <b id="pr">0</b> times since power-up.</p>
       </details>
@@ -542,6 +546,7 @@ function render(s){
   setT("pr",s.presses);
   const has=!!(s.rx||s.pending);
   setT("rx",s.rx);setH("pend",pretty(s.pending));
+  $("pend").dataset.c=s.hold>=3?"r":s.hold===2?"y":(s.pending||(s.rx&&!/\s$/.test(s.rx)))?"g":"n";
   $("rxhint").hidden=has;$("rxclr").hidden=!has;
   const sig=s.rx+"|"+s.pending;
   if(lastRx!==null&&sig!==lastRx&&has&&tab!=="mtt")unread=true;

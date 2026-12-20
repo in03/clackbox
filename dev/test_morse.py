@@ -755,7 +755,26 @@ async def hints_and_goat():
     got = await hold(2300)
     assert got == [650, cu[3], cu[2], cu[0]], got
     assert app.dec.text == "HI ", app.dec.text                     # and so does the word delete (2 s)
+
+    # the cursor colour follows the held key, whether or not the pitch hints are on
+    async def hold_stages(ms):
+        seen = [json.loads(app.handle("GET", "/state", b"")[2])["hold"]]
+        hw.set_virtual(True)
+        for _ in range(ms // 100):
+            await asyncio.sleep(0.1)
+            seen.append(json.loads(app.handle("GET", "/state", b"")[2])["hold"])
+        hw.set_virtual(False)
+        await asyncio.sleep(0.4)
+        seen.append(json.loads(app.handle("GET", "/state", b"")[2])["hold"])
+        return seen
+    app.dec.text = "HI THERE"
+    st = await hold_stages(2400)
+    assert st[0] == 0 and st[-1] == 0, st                          # idle before, back to idle after the release
+    assert set(st) == {0, 1, 2, 3} and st == sorted(st[:-1]) + [0], st      # dot, dash, backspace point, delete point, in order
     settings(app, hints=True)
+    app.dec.text = "AB"
+    st = await hold_stages(1300)
+    assert set(st) == {0, 1, 2} and st[-1] == 0, st                # hints on: same stages (delete point not reached)
 
     # goat mode: needs the sample; tone events say which sound to play, and how
     d = tempfile.mkdtemp()
@@ -975,7 +994,7 @@ def scale_checks():
     from hw_sim import SimHW
 
     # every scale: dash below home but not a semitone (that is the start of Fur Elise), the later notes rise and stay in range
-    assert scales.DEFAULT == "altered" == config.SCALE and len(set(scales.ids())) == len(scales.SCALES) == 6
+    assert scales.DEFAULT == "lydian_dominant" == config.SCALE and len(set(scales.ids())) == len(scales.SCALES) == 6
     for name, label, dash, back, word in scales.SCALES:
         assert -600 <= dash < 0 and dash != -100, name
         assert 0 < back < word <= 1400, name
@@ -983,7 +1002,7 @@ def scale_checks():
         assert c[0] == 650 and c[1] < 650 < c[2] < c[3] <= 650 * 2 ** (1400 / 1200) + 0.01, (name, c)
         assert 500 < c[1] and c[3] < 1500, (name, c)
     assert scales.cues("altered", 650) == (650, 579.08, 919.24, 1158.17)
-    assert scales.cues("nonsense", 650) == scales.cues("altered", 650)
+    assert scales.cues("nonsense", 650) == scales.cues("lydian_dominant", 650)
     assert scales.cues("hirajoshi", 440)[3] == 880.0               # an octave is an octave
     assert scales.valid("whole_tone") and not scales.valid("x") and not scales.valid(None) and not scales.valid(5)
 
@@ -998,19 +1017,19 @@ def scale_checks():
     path = os.path.join(d, "settings.json")
     hw = SimHW(verbose=False)
     app = MorseApp(hw, "x", path)
-    assert app.state()["scale"] == "altered" and app._cues == scales.cues("altered", config.TONE_HZ)
-    app.handle("POST", "/settings", json.dumps({"scale": "lydian_dominant"}).encode())
     assert app.state()["scale"] == "lydian_dominant" and app._cues == scales.cues("lydian_dominant", config.TONE_HZ)
+    app.handle("POST", "/settings", json.dumps({"scale": "altered"}).encode())
+    assert app.state()["scale"] == "altered" and app._cues == scales.cues("altered", config.TONE_HZ)
     app.handle("POST", "/settings", json.dumps({"scale": "bogus"}).encode())
     app.handle("POST", "/settings", json.dumps({"scale": 7}).encode())
-    assert app.state()["scale"] == "lydian_dominant"               # junk is ignored
+    assert app.state()["scale"] == "altered"                       # junk is ignored
     app._changed_at = 1
     app.clock = 10000
     asyncio.run(_save_once(app))
     again = MorseApp(SimHW(verbose=False), "x", path)
-    assert again.scale == "lydian_dominant" and again._cues[3] > 1400
+    assert again.scale == "altered" and again._cues[3] == scales.cues("altered", config.TONE_HZ)[3]
     app.handle("POST", "/settings", json.dumps({"reset": True}).encode())
-    assert app.scale == "altered" and not os.path.exists(path)
+    assert app.scale == "lydian_dominant" and not os.path.exists(path)
     # a hardware that caches tones is told to forget them
     seen = []
     hw.drop_tones = lambda: seen.append(1)

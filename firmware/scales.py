@@ -10,8 +10,8 @@ Same code on MicroPython and CPython; also checked against firmware/index.html's
 
 # id, name shown on the page, dash, backspace, delete-word (cents from the dot)
 SCALES = (
-    ("altered", "Altered (super-locrian)", -200, 600, 1000),
     ("lydian_dominant", "Lydian dominant", -200, 1000, 1400),
+    ("altered", "Altered (super-locrian)", -200, 600, 1000),
     ("whole_tone", "Whole tone", -200, 800, 1000),
     ("hirajoshi", "Hirajoshi", -400, 700, 1200),
     ("pentatonic", "Major pentatonic", -300, 700, 1200),

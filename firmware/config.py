@@ -54,7 +54,7 @@ RX_WORD_MS = 2200     # this much silence adds a space
 # is also a menu under Advanced on the page. Each is built from TONE_HZ, so the dot stays your home note.
 # HOLD_CUES is the starting state of the switch under Advanced on the page.
 HOLD_CUES = True
-SCALE = "altered"
+SCALE = "lydian_dominant"
 # Goat mode only: the pitches its goat1/2/3.raw files were made at (tools/make_goat.py reads these).
 GOAT_STAGE_HZ = (480, 880, 1200)
 
