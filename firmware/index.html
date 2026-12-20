@@ -570,32 +570,32 @@ async function poll(){
 
 /* ---------- help and first-visit tour ---------- */
 const STEPS=[
+ ["About this box",
+  "<p>Our family went with second-hand gifts this Christmas, so I picked up a vintage Soviet-era Morse key from Ukraine and wondered whether I could wire it to a Raspberry Pi and make it interactive. This is the first complete version.</p><p>Everything here runs on the little board inside the box. There is no internet or account involved.</p>"],
  ["Two ways to play",
   "<p><b>Text to Morse:</b> type a message and the box taps it out on its key, with a beep for every dot and dash.</p><p><b>Morse to text:</b> tap the key yourself and your message appears on the screen.</p>"],
  ["Text to Morse",
   "<p>Type something out in plain text in this app, and send it for the key to tap through as Morse code. Change the speed and stop the transmission as needed.</p><p>Note, unsupported characters are skipped with a warning.</p>"],
  ["Morse to text",
-  "<p>Use the key to send Morse and the app will decode it. Press the key briefly for a dot, and hold it a little longer for a dash.</p><p>Pause for about a second to finish a letter, or about two seconds to start a new word. If letters are running together or splitting apart unexpectedly, open the Advanced section to check and adjust timing.</p>"],
+  "<p>Use the key to send Morse and the app will decode it. Press the key briefly for a dot, and hold it a little longer for a dash.</p><p>The blinking cursor shows where you are. It stays green while you are in the middle of a word, and turns grey after a long enough pause, which means your next tap starts a new word. Working from the reference card? Lengthen the word pause in Advanced so you have time to look up each letter.</p><p>If letters run together or split apart, the other timing sliders in Advanced can sort that out.</p>"],
  ["Fix a mistake",
-  "<p>Hold the key down and listen. The pitch will drop once you've held long enough for a dash.</p><p>If you hold for {cl}, the pitch will rise again. Letting go at this point will clear the last letter, like a backspace.</p><p>If you hold for {cw}, the tone will change yet again. Letting go at this point will clear the last word. You can use the <b>Clear</b> button in the app to clear everything.</p>"],
+  "<p>Hold the key down and listen. The pitch changes as you hold, and you count the changes.</p><p>The first change just means a dash. Let go after the <b>second</b> change to backspace the last letter, and the cursor turns yellow. Let go after the <b>third</b> to delete the last word, and the cursor turns red.</p><p>If you have turned the pitch hints off in Advanced, go by the cursor colour instead. The <b>Clear</b> button in the app clears everything.</p>"],
  ["Find this again",
   "<p>Tap the <b>?</b> button at the top right whenever you want these instructions back. The button beside it opens a Morse alphabet that stays at the bottom of the page while you work.</p>"]
 ];
 let hmode=null,hstep=0,lastFocus=null;
-const nsec=ms=>{const n=+(ms/1000).toFixed(1);return n+" second"+(n===1?"":"s")};
-const fill=h=>h.replace("{cl}",nsec(S?S.clear_letter_ms:2000)).replace("{cw}",nsec(S?S.clear_word_ms:3000));
 function helpDraw(){
   const sh=$("sheet"),last=hstep===STEPS.length-1;
   let h;
   if(hmode==="tour"){
-    const [t,b0]=STEPS[hstep],b=fill(b0);
+    const [t,b]=STEPS[hstep];
     h="<h2 id=ht>"+t+"</h2>"+b+"<div class=nav><div class=dots role=img aria-label='Step "+(hstep+1)+" of "+STEPS.length+"'>"+
       STEPS.map((_,i)=>"<i"+(i===hstep?" class=on":"")+"></i>").join("")+"</div><div class=btns>"+
       (last?"":"<button class=link data-a=skip>Skip</button>")+
       (hstep?"<button class='btn dark sm' data-a=back>Back</button>":"")+
       "<button class='btn sm' id=hnext data-a=next>"+(last?"Got it":"Next")+"</button></div></div>";
   }else{
-    h="<h2 id=ht>How to use Morse Pi</h2>"+STEPS.slice(0,-1).map(([t,b])=>"<h3>"+t+"</h3>"+fill(b)).join("")+
+    h="<h2 id=ht>How to use Morse Pi</h2>"+STEPS.slice(0,-1).map(([t,b])=>"<h3>"+t+"</h3>"+b).join("")+
       "<div class=nav><button class=link data-a=tour>Replay the tour</button>"+
       "<div class=btns><button class='btn sm' id=hnext data-a=close>Close</button></div></div>";
   }

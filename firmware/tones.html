@@ -13,6 +13,18 @@
   --cond:Bahnschrift,'DIN Alternate','DIN Condensed','Roboto Condensed','Arial Narrow','Segoe UI',system-ui,sans-serif;
   color-scheme:dark;
 }
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){
+    --bg:#f4ecd6; --panel:#fffaf0; --panel2:#ece0bf; --line:#b69b5c;
+    --fg:#2a2017; --mute:#6b5a37; --amber:#a65f00; --amber-d:#7a4600;
+    --bar:#cdb985; --bar-on:#c4720a; color-scheme:light;
+  }
+}
+:root[data-theme="light"]{
+  --bg:#f4ecd6; --panel:#fffaf0; --panel2:#ece0bf; --line:#b69b5c;
+  --fg:#2a2017; --mute:#6b5a37; --amber:#a65f00; --amber-d:#7a4600;
+  --bar:#cdb985; --bar-on:#c4720a; color-scheme:light;
+}
 *{box-sizing:border-box}
 body{background:var(--bg);color:var(--fg);font:16px/1.5 var(--sans);margin:0;
   padding-block:28px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
@@ -50,6 +62,11 @@ input[type=range]{width:170px;accent-color:var(--amber);min-height:44px}
 .btns button:active,.btns button.down{transform:translateY(2px);box-shadow:0 1px 0 #5a3d10}
 .btns .hold{background:linear-gradient(180deg,#40362b,#272019);color:#f3e6c0;border-color:#060403;box-shadow:0 3px 0 #060403;touch-action:none;user-select:none;-webkit-user-select:none}
 .here{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;background:var(--brass);color:var(--brass-ink);font:700 12px/1.3 var(--cond);letter-spacing:.1em;vertical-align:middle}
+.story{max-width:66ch;margin:6px 0 26px}
+.story h2{margin:0 0 10px;font:700 26px/1.2 var(--cond);letter-spacing:.1em;text-transform:uppercase}
+.story p{margin:0 0 12px;color:var(--fg)}
+.story .sub{margin:20px 0 6px;font:700 17px/1.2 var(--cond);letter-spacing:.12em;text-transform:uppercase;color:var(--amber)}
+.pick{display:inline-block;margin-left:6px;padding:2px 8px;border-radius:10px;border:1px solid var(--amber);color:var(--amber);font:700 12px/1.3 var(--cond);letter-spacing:.1em;vertical-align:middle}
 .back{display:inline-block;margin:0 0 14px 14px;color:var(--mute);font-size:15px}
 .note{margin:24px 0 0;padding:14px 16px;border-radius:10px;background:var(--panel2);border:1px solid var(--line);color:var(--mute);font-size:15px}
 .note b{color:var(--fg)}
@@ -59,7 +76,21 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 <main>
   <div class="plate">MORSE PI</div><a class="back" href="/">Back to the Morse Pi</a>
   <h1>Tone lab</h1>
-  <p class="lede">While the key is held, its pitch steps through four notes: dot, dash, clear letter, clear word. The dot should sound like home, and each later note should lean harder away from it, so a backspace or a word delete never sounds like a natural ending. Each card retunes the four notes to a scale, with the interval from home under each note.</p>
+  <section class="story">
+    <h2>Why the key changes pitch</h2>
+    <p>On the Morse Pi you can fix a typo from the key itself. Hold it down a while and it backspaces the last letter. Hold it longer and it deletes the last word. The catch is that a held key gives you nothing to go on. You can't tell how long is long enough, and everyone's idea of &ldquo;long enough&rdquo; is a bit different. So the beep changes pitch while the key is held. You count the changes, let go, and the box does what the count says.</p>
+    <p>The first version used four notes I picked by ear: 650 Hz for the dot, then 480, 880 and 1200. It worked, but it was a lot of beeping, and the notes had nothing to do with each other, so every hold sounded like a small pile of noise. I wanted something easier on the ears, so I went looking for a musical scale to build the notes from.</p>
+    <h3 class="sub">What I was after</h3>
+    <p>Two things. The dot is home, the note everything else is measured from. And every other note should feel unfinished, the last two most of all, so backspace and delete never sound like a good place to stop. That ruled out the friendly scales. A plain triad or a pentatonic sounds lovely, but the top note sounds like the end of a tune, which makes deleting a word feel like the natural ending. Whole tone got closer. The cards below are what I tried.</p>
+    <h3 class="sub">Dead ends</h3>
+    <p>I ruled out Slendro and Bohlen&ndash;Pierce early, so they aren't here. And for a while the dash sat a semitone below the dot, which made SOS sound like the start of F&uuml;r Elise. Nothing a semitone below the dot survived after that.</p>
+    <h3 class="sub">What I picked</h3>
+    <p>Lydian dominant. By ear it was the best of the lot: the dash dips a little below the dot, then the pitch climbs and keeps leaning forward through backspace and delete without ever landing. Altered (also called super-locrian) came a close second. Both are on the box's menu under Advanced, along with whole tone, Hirajoshi, major pentatonic and double harmonic, in case you disagree with me.</p>
+    <h3 class="sub">One more thing: the cursor</h3>
+    <p>If you're reading the Morse reference card to find each letter, you'll want a long pause before a new word starts, so you don't split words by accident. A second beep to say &ldquo;the pause is over&rdquo; would have been yet more noise, so the cursor on the screen changes colour instead. Grey means you're between words. Green means you're in the middle of one. Yellow means letting go now would backspace a letter, and red means it would delete the word.</p>
+    <h3 class="sub">Trying the notes</h3>
+    <p>Each card shows the four notes the key steps through while it's held: dot, dash, backspace, delete word. Press <b>Play the hold</b> to hear them in order, or hold the dark button to try it like the real key. The small labels under each note are its musical interval from the dot, if you read music.</p>
+  </section>
 
   <section class="controls" aria-label="Playback settings">
     <div class="ctl"><span id="l-mode">Dash cue</span>
@@ -78,43 +109,45 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
 
   <section class="grid" id="cards" aria-label="Scales"></section>
 
-  <p class="note"><b>Listening notes.</b> A laptop or phone speaker plays the low notes much better than the little speaker in the box will, so judge the order of the notes more than the richness. "Real hold times" uses your key's current settings: dash at 0.35 s, clear letter at 2 s, clear word at 3 s. The box itself uses "Dips below". It puts the dash on the note just under home, which leans back up toward it. "Tap SOS" shows what a keyed dash sounds like: it starts on the dot pitch and then steps to the dash pitch.</p>
+  <p class="note"><b>Playing these.</b> A laptop or phone speaker plays low notes much better than the small speaker in the box, so judge the order of the notes more than how rich they sound. &ldquo;Real hold times&rdquo; uses the box's default timing: the dash note at 0.35 s, backspace at 2 s, delete word at 3 s. &ldquo;Dips below&rdquo; is how the box plays it, with the dash just under the dot. &ldquo;Tap SOS&rdquo; plays three dots, three dashes and three dots, and each dash starts on the dot pitch before stepping to the dash pitch, like a real one.</p>
 </main>
 
 <script>
 (function(){
   var r=function(c){return Math.pow(2,c/1200)};
-  var ROOT=650; // exactly the dot pitch the firmware uses today
+  var ROOT=650; // the dot pitch the firmware uses (TONE_HZ)
   var LABELS=['Dot','Dash','Letter','Word'];
   // climb = cents above the dot note for dot/dash/letter/word; below = where the dash goes in "dips" mode.
   // lab = interval names, for reading: 1 is home, the rest are how far from home.
   var UNRESOLVED=[
-    {id:'lyd',name:'Lydian',note:'Major with a raised fourth. The brightest and least tense of the lot: the raised fourth floats, the leading tone leans, the 9th hangs.',
+    {id:'lyd',name:'Lydian',note:'Major with a raised fourth. Bright, and the least tense of this group.',
       climb:[0,600,1100,1400],lab:['1','\u266f4','7','9'],below:-100,blab:'7\u2193'},
-    {id:'lydaug',name:'Lydian augmented',note:'Lydian with a raised fifth too. Shimmering and weightless: nothing in it wants to land.',
+    {id:'lydaug',name:'Lydian augmented',note:'Lydian with a raised fifth as well. Floaty: nothing in it wants to land.',
       climb:[0,600,800,1100],lab:['1','\u266f4','\u266f5','7'],below:-100,blab:'7\u2193'},
-    {id:'lyddom',fw:'lydian_dominant',name:'Lydian dominant',note:'Lydian with a flat seventh, the "overtone scale". Jazzy and leaning forward.',
+    {id:'lyddom',fw:'lydian_dominant',def:true,name:'Lydian dominant',note:'Lydian with a flat seventh, sometimes called the overtone scale. The one I chose: unsettled all the way up, and it never lands.',
       climb:[0,600,1000,1400],lab:['1','\u266f4','\u266d7','9'],below:-200,blab:'\u266d7\u2193'},
-    {id:'hungm',name:'Hungarian minor (gypsy)',note:'The classic gypsy scale: two augmented seconds. Dark and restless.',
+    {id:'hungm',name:'Hungarian minor (gypsy)',note:'A classic gypsy scale, with two big leaps in it. Dark and restless.',
       climb:[0,300,600,1100],lab:['1','\u266d3','\u266f4','7'],below:-100,blab:'7\u2193'},
-    {id:'dharm',fw:'double_harmonic',name:'Double harmonic (gypsy major)',note:'Flat second and flat sixth around a major third. Byzantine, desert-bazaar, very tense.',
+    {id:'dharm',fw:'double_harmonic',name:'Double harmonic (gypsy major)',note:'The other gypsy scale: a flat second and flat sixth around a major third. Very tense.',
       climb:[0,100,800,1100],lab:['1','\u266d2','\u266d6','7'],below:-400,blab:'\u266d6\u2193'},
-    {id:'phryg',name:'Phrygian dominant',note:'Spanish and klezmer. The flat second grinds against home.',
+    {id:'phryg',name:'Phrygian dominant',note:'Common in Spanish and klezmer music. The flat second grinds against the dot.',
       climb:[0,100,800,1000],lab:['1','\u266d2','\u266d6','\u266d7'],below:-200,blab:'\u266d7\u2193'},
-    {id:'whole',fw:'whole_tone',name:'Whole tone',note:'Six equal steps, no home note: the dash is an augmented triad, so it floats, and the top note leans.',
+    {id:'whole',fw:'whole_tone',name:'Whole tone',note:'Six equal steps with no real home note, so it floats. Closer to what I wanted than the friendly scales.',
       climb:[0,400,800,1000],lab:['1','3','\u266f5','\u266d7'],below:-200,blab:'\u266d7\u2193'},
-    {id:'alt',fw:'altered',name:'Altered (super-locrian)',note:'The jazz scale for maximum unresolved tension: flat ninth, flat fifth, flat seventh.',
+    {id:'alt',fw:'altered',name:'Altered (super-locrian)',note:'A jazz scale built for tension: flat second, flat fifth, flat seventh. The runner-up.',
       climb:[0,100,600,1000],lab:['1','\u266d2','\u266d5','\u266d7'],below:-200,blab:'\u266d7\u2193'},
-    {id:'oct',name:'Octatonic (diminished)',note:'Alternating half and whole steps. Tritone, then diminished seventh: a stack of minor thirds that never settles.',
+    {id:'oct',name:'Octatonic (diminished)',note:'Alternating half and whole steps, a stack of minor thirds that never settles.',
       climb:[0,600,900,1000],lab:['1','\u266d5','\u00b07','\u266d7'],below:-300,blab:'\u00b07\u2193'}
   ];
+  var ORIGINAL=[
+    {id:'now',name:'Original tones',note:'The four notes I started with, picked by ear. They worked, but they had nothing to do with each other musically, and four unrelated beeps in a row gets tiring. That tone overload is what sent me looking for a scale.',fixed:[650,480,880,1200]}
+  ];
   var REFERENCE=[
-    {id:'now',name:'Current tones',note:'What the firmware does today.',fixed:[650,480,880,1200]},
-    {id:'triad',name:'Pure triad',note:'Root, third, fifth, octave in pure tuning. Lovely, but the top note sounds like an ending.',
+    {id:'triad',name:'Pure triad',note:'Root, third, fifth and octave. Lovely, but the top note sounds like the end of the tune, so a delete feels like the right answer.',
       climb:[0,386.31,701.96,1200],lab:['1','3','5','8'],below:-498.04,blab:'5\u2193'},
-    {id:'penta',fw:'pentatonic',name:'Major pentatonic',note:'Five notes that never clash, which is exactly why it resolves.',
+    {id:'penta',fw:'pentatonic',name:'Major pentatonic',note:'Five notes that never clash, which is exactly the problem: it resolves. On the box\u2019s menu anyway.',
       climb:[0,400,700,1200],lab:['1','3','5','8'],below:-300,blab:'6\u2193'},
-    {id:'hira',fw:'hirajoshi',name:'Hirajoshi',note:'Japanese koto scale. Wistful, but it lands.',
+    {id:'hira',fw:'hirajoshi',name:'Hirajoshi',note:'A Japanese koto scale. Wistful, but it lands. Also on the menu.',
       climb:[0,300,700,1200],lab:['1','\u266d3','5','8'],below:-400,blab:'\u266d6\u2193'}
   ];
   var mode='dips', timing='short', vol=0.25, boxScale=null;
@@ -210,7 +243,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
         var h=Math.round(14+((Math.log2(hz)-lo)/(hi-lo))*76);
         return '<div class="step" data-i="'+i+'"><div class="bar" style="height:'+h+'px"></div><b>'+LABELS[i]+'</b><small>'+Math.round(hz)+' Hz</small><em>'+(L[i]||'&nbsp;')+'</em></div>';
       }).join('');
-      el.innerHTML='<h3>'+s.name+(s.fw&&s.fw===boxScale?' <span class="here">On your box</span>':'')+'</h3><p>'+s.note+'</p><div class="steps" style="min-height:130px">'+steps+'</div>'+
+      el.innerHTML='<h3>'+s.name+(s.def?' <span class="pick">My pick</span>':'')+(s.fw&&s.fw===boxScale?' <span class="here">On your box</span>':'')+'</h3><p>'+s.note+'</p><div class="steps" style="min-height:130px">'+steps+'</div>'+
         '<div class="btns"><button type="button" data-a="hold">Play the hold</button><button type="button" data-a="sos">Tap SOS</button>'+
         '<button type="button" class="hold" data-a="press" aria-label="Press and hold to try the pitch steps">Press and hold</button></div>';
       host.appendChild(el);
@@ -223,9 +256,11 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-
       p.addEventListener('keydown',function(e){ if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();holdDown(s,p,{pointerId:0});} });
       p.addEventListener('keyup',function(e){ if(e.key===' '||e.key==='Enter'){holdUp(p);} });
     }
-    group('Unresolved by design','The dot is home. Each later note is chosen to lean harder away from it, and the last one never settles.');
+    group('Where it started','The first version of the hold tones.');
+    ORIGINAL.forEach(card);
+    group('Scales I tried','The dot is home. Each later note leans away from it, and the last one never settles.');
     UNRESOLVED.forEach(card);
-    group('Resolving scales','The top note sounds like an ending. Pentatonic and Hirajoshi are on the box\u2019s menu too; the rest are for comparison.');
+    group('Too tidy','These resolve: the top note sounds like an ending, which is why they lost.');
     REFERENCE.forEach(card);
   }
 
