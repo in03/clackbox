@@ -160,6 +160,10 @@ def test_clear_rules():
     assert dec.cur == "" and dec.text == "AB", (dec.cur, dec.text)
     dec.press(t); assert dec.release(t + 2100) == "clear_letter"
     assert dec.text == "A"
+    dec.text = "HI THER"                                           # after a backspace the word pause still ends the word
+    dec.press(t); assert dec.release(t + 2100) == "clear_letter"
+    assert dec.text == "HI THE" and not dec.tick(t + 2100 + dec.word_ms - 1)
+    assert dec.tick(t + 2100 + dec.word_ms) and dec.text == "HI THE "
     dec.clear_all()
     assert dec.text == "" and dec.cur == ""
     assert dec.release(t + 5) is None                              # release with no press

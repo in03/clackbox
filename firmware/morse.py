@@ -130,6 +130,7 @@ class Decoder:
             return "clear_word"
         if held >= self.clear_letter_ms:
             self.clear_letter()
+            self.up_at = now             # the word-pause clock restarts, so the cursor can go idle after a backspace too
             return "clear_letter"
         sym = "-" if held > self.dash_ms else "."
         self.cur += sym
