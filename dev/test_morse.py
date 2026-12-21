@@ -1138,6 +1138,129 @@ async def guard_checks():
     print("guard ok")
 
 
+async def link_checks():
+    """The USB serial link, the remote key (serial only) and the solenoid's overheat limit."""
+    import config
+    import link
+    from hw_sim import SimHW
+
+    class IO:                                   # stands in for the USB port
+        def __init__(self):
+            self.inp, self.out = "", []
+
+        def read(self):
+            c, self.inp = self.inp, ""
+            return c
+
+        def write(self, t):
+            self.out.append(t)
+
+        def lines(self):
+            return [json.loads(l) for t in self.out for l in t.split("\n") if l.strip()]
+
+    def ask(i, m, p, b=None):
+        d = {"i": i, "m": m, "p": p}
+        if b is not None:
+            d["b"] = b
+        return json.dumps(d) + "\n"
+
+    old = config.SOL_MAX_ON_MS, config.SOL_COOLDOWN_MS
+    config.SOL_MAX_ON_MS, config.SOL_COOLDOWN_MS = 600, 700
+    try:
+        hw = SimHW(verbose=False)
+        app = MorseApp(hw, "x")
+        app.start()
+        io = IO()
+        ln = link.start(app, io)
+        await asyncio.sleep(0.1)
+        assert io.out == [] and app._link is None           # silent until the computer speaks
+        assert app.handle("POST", "/rkey", b'{"down":true}')[0].startswith("403") and not hw.sol_on   # not over wifi
+        assert app.handle("POST", "/rkey", b'{"down":true}', True)[0].startswith("200") and hw.sol_on
+        app.handle("POST", "/rkey", b'{"down":false}', True)
+        await asyncio.sleep(0.1)
+        app.dec.clear_all()
+
+        io.inp = "boot noise\nnot json {\n" + json.dumps({"ping": 1}) + "\n"
+        await asyncio.sleep(0.1)
+        got = io.lines()
+        assert got[0] == {"ev": "hello", "v": 1} and got[1]["ev"] == "s" and got[1]["d"]["link"] is True, got
+        io.out.clear()
+
+        io.inp = ask(7, "GET", "/state")
+        await asyncio.sleep(0.1)
+        r = [x for x in io.lines() if "i" in x]
+        assert r == [dict(i=7, c=200, b=r[0]["b"])] and r[0]["b"]["rkey"] is False and r[0]["b"]["hot"] == 0
+        io.out.clear()
+
+        io.inp = ask(8, "POST", "/send", {"text": "E", "wpm": 20}) + ask(9, "GET", "/nope")
+        await asyncio.sleep(0.05)
+        assert {x["i"]: x["c"] for x in io.lines() if "i" in x} == {8: 200, 9: 404}
+        await asyncio.sleep(0.4)
+        evs = [x for x in io.lines() if "ev" in x]
+        assert any(x["ev"] == "e" for x in evs) and any(x["ev"] == "s" for x in evs)    # sending is pushed
+        io.out.clear()
+
+        # remote key: a dot, then a dash, read by the decoder as if a person tapped
+        for ms in (60, 450):
+            io.inp = ask(10, "POST", "/rkey", {"down": True})
+            await asyncio.sleep(ms / 1000)
+            assert hw.sol_on and app.rkey
+            io.inp = ask(11, "POST", "/rkey", {"down": False})
+            await asyncio.sleep(0.25)
+            assert not hw.sol_on and not app.rkey
+        assert app.dec.cur == ".-", app.dec.cur
+        io.inp = ask(12, "POST", "/clear", {"what": "letter"})
+        await asyncio.sleep(0.05)
+        assert app.dec.cur == ""
+        app.dec.text = "HI THERE"
+        io.inp = ask(13, "POST", "/clear", {"what": "letter"})
+        await asyncio.sleep(0.05)
+        assert app.dec.text == "HI THER"
+        io.out.clear()
+
+        # held too long: let go by itself, then cooling down
+        io.inp = ask(14, "POST", "/rkey", {"down": True})
+        await asyncio.sleep(0.9)
+        assert not hw.sol_on and not app.rkey and app.clock < app.hot_until
+        st = [x for x in io.lines() if x.get("ev") == "s"][-1]["d"]
+        assert st["hot"] > 0 and st["rkey"] is False, st
+        io.inp = ask(15, "POST", "/rkey", {"down": False}) + ask(16, "POST", "/rkey", {"down": True})
+        await asyncio.sleep(0.1)
+        assert not hw.sol_on and not app.rkey                # refused while hot
+        io.inp = ask(17, "POST", "/send", {"text": "E"})
+        await asyncio.sleep(0.1)
+        assert app.queue == [] and not app.tx_busy and not hw.sol_on
+        io.inp = ask(18, "POST", "/rkey", {"down": False})
+        await asyncio.sleep(0.8)                             # cooled
+        assert app.state()["hot"] == 0
+        io.inp = ask(19, "POST", "/rkey", {"down": True})
+        await asyncio.sleep(0.1)
+        assert hw.sol_on
+        io.inp = ask(20, "POST", "/rkey", {"down": False})
+        await asyncio.sleep(0.2)
+
+        # a message sent normally still works, and never trips the limit
+        app.handle("POST", "/send", json.dumps({"text": "SOS", "wpm": 20}).encode())
+        await asyncio.sleep(0.5)
+        assert app.tx_busy
+        await asyncio.sleep(2.0)
+        assert not app.tx_busy and app.clock >= app.hot_until
+
+        # the computer goes quiet while the key is down: it is let go, and the link closes
+        io.inp = ask(21, "POST", "/rkey", {"down": True})
+        await asyncio.sleep(0.1)
+        assert hw.sol_on
+        app.clock += link.IDLE_MS + 10           # pretend the pings stopped
+        await asyncio.sleep(0.2)
+        assert app._link is None and not hw.sol_on and not app.rkey
+        n = len(io.out)
+        app._push_state()
+        assert len(io.out) == n                              # nothing written to a port nobody is reading
+    finally:
+        config.SOL_MAX_ON_MS, config.SOL_COOLDOWN_MS = old
+    print("link ok")
+
+
 if __name__ == "__main__":
     test_encode()
     test_roundtrip()
@@ -1154,4 +1277,5 @@ if __name__ == "__main__":
     asyncio.run(integration())
     asyncio.run(hints_and_goat())
     asyncio.run(guard_checks())
+    asyncio.run(link_checks())
     print("ALL OK")

@@ -116,6 +116,12 @@ class MorseApp:
         self.beat = 0               # ticks up every pass of the key loop; guard.py checks it is still going
         self.key_down = False       # debounced key state, so housekeeping can wait for quiet moments
         self.hold = 0               # 0 dot, 1 dash, 2 backspace, 3 delete-word: how far the held key has got
+        self.rkey = False           # the remote key (serial link only) is holding the solenoid down
+        self._remote = False        # the key contact is closing because of the remote key: count it as a person tapping
+        self._rk_off = 0
+        self.sol_since = None       # when the solenoid went on, for the overheat limit
+        self.hot_until = 0          # while clock < this the solenoid is cooling down and refuses to move
+        self._link = None           # the serial link, if a computer is talking to the box over USB
         self.status_fn = None       # guard.py's report, shown at /mem
         self.oom_fn = None          # guard.py's note_oom: called when a request runs out of memory
         self._load_settings()
@@ -141,6 +147,10 @@ class MorseApp:
             now = _ticks()
             self.clock += _diff(now, last)
             last = now
+            if self.sol_since is not None and self.clock - self.sol_since >= config.SOL_MAX_ON_MS:
+                self._overheat()
+            if self._remote and not self.rkey and not stable and self.clock - self._rk_off > 250:
+                self._remote = False
             raw = hw.key_pressed()
             if raw != cand:
                 cand = raw
@@ -165,6 +175,42 @@ class MorseApp:
                 dec.tick(self.clock)
             await sleep_ms(2)
 
+    def _sol(self, on):
+        """The one way to move the solenoid: it refuses while cooling down, and the key loop lets go after SOL_MAX_ON_MS."""
+        if on:
+            if self.clock < self.hot_until:
+                return False
+            if self.sol_since is None:
+                self.sol_since = self.clock
+        else:
+            self.sol_since = None
+        self.hw.solenoid(on)
+        return True
+
+    def _overheat(self):
+        self.hw.solenoid(False)
+        self.sol_since = None
+        self.hot_until = self.clock + config.SOL_COOLDOWN_MS
+        if self.rkey:
+            self.rkey = False
+            self._rk_off = self.clock
+        self.queue = []
+        self._cancel = True
+        self._push_state()
+
+    def _rkey(self, down):
+        """The remote key: a person far away tapping this box's key by way of the solenoid."""
+        if down:
+            if self.tx_busy or self.rkey or self.clock < self.hot_until:
+                return
+            self._remote = True
+            if self._sol(True):
+                self.rkey = True
+        elif self.rkey:
+            self.rkey = False
+            self._rk_off = self.clock
+            self._sol(False)
+
     def is_idle(self):
         """Nothing is beeping, tapping or being keyed: a safe moment for memory cleanup."""
         return not (self.tx_busy or self.key_down or getattr(self.hw, "_on", False))
@@ -173,8 +219,8 @@ class MorseApp:
         if pressed:
             self.presses += 1
             self._cue = 0
-        if self.tx_busy or self.clock < self.guard_until:
-            return                  # that was us tapping, not a human
+        if (self.tx_busy or self.clock < self.guard_until) and not self._remote:
+            return                  # that was us tapping, not a human (a remote key press counts as one)
         if pressed:
             self.dec.press(self.clock)
         else:
@@ -199,6 +245,11 @@ class MorseApp:
             if not self.queue:
                 await sleep_ms(10)
                 continue
+            if self.rkey or self.clock < self.hot_until:
+                if self.clock < self.hot_until:
+                    self.queue = []
+                await sleep_ms(10)
+                continue
             text = self.queue.pop(0)
             self.tx_text, self.tx_pos = text, 0
             self.tx_busy, self._cancel = True, False
@@ -219,12 +270,13 @@ class MorseApp:
                     if on:
                         # Solenoid pulse is d + trim; the beep (if direct) is exactly d.
                         t = max(10, d + config.SOL_TRIM_MS)
-                        hw.solenoid(True)
+                        if not self._sol(True):         # cooling down
+                            break
                         if direct:
                             hw.tone(True)
                         if t <= d:
                             await sleep_ms(t)
-                            hw.solenoid(False)
+                            self._sol(False)
                             await sleep_ms(d - t)
                             if direct:
                                 hw.tone(False)
@@ -233,13 +285,13 @@ class MorseApp:
                             if direct:
                                 hw.tone(False)
                             await sleep_ms(t - d)
-                            hw.solenoid(False)
+                            self._sol(False)
                     else:
                         # Each wait overshoots a little; a gap waits until the ideal time instead of for a fixed
                         # length, so the overshoots never add up and the message ends when it should.
                         await sleep_ms(max(10, ideal - _diff(_ticks(), self.tx_t0)))
             finally:
-                hw.solenoid(False)
+                self._sol(False)
                 if direct:
                     hw.tone(False)
                 self.tx_pos = len(text)
@@ -253,18 +305,26 @@ class MorseApp:
         d = self.dec
         return (d.text, d.cur, self.tx_busy, self.tx_text, len(self.queue), None if self.tx_busy else self.presses, self.tx_wpm,
                 self.volume, d.dash_ms, d.letter_ms, d.word_ms, d.clear_letter_ms, d.clear_word_ms,
-                self.hints, self.goat, self.hold, len(d.log), d.log[-1] if d.log else None)
+                self.hints, self.goat, self.hold, self.rkey, self.clock < self.hot_until, self._link is not None, len(d.log), d.log[-1] if d.log else None)
 
     def _push_state(self):
-        f = self._feed
-        if f:
+        f, ln = self._feed, self._link
+        if f or ln:
             self._sig_last = self._sig()
-            f.put("event: s\ndata: " + json.dumps(self.state()) + "\n\n")
+            text = json.dumps(self.state())
+            if f:
+                f.put("event: s\ndata: " + text + "\n\n")
+            if ln:
+                ln.send('{"ev":"s","d":' + text + '}')
 
     def _push_tx(self, k, idx, on):
-        f = self._feed
-        if f:
-            f.put("event: e\ndata: [%d,%d,%d,%d]\n\n" % (k, idx, 1 if on else 0, _diff(_ticks(), self.tx_t0)))
+        f, ln = self._feed, self._link
+        if f or ln:
+            ev = "[%d,%d,%d,%d]" % (k, idx, 1 if on else 0, _diff(_ticks(), self.tx_t0))
+            if f:
+                f.put("event: e\ndata: " + ev + "\n\n")
+            if ln:
+                ln.send('{"ev":"e","d":' + ev + '}')
 
     async def _feed_loop(self):
         """While a page is listening: send the whole state whenever anything in it changes, and a keep-alive."""
@@ -272,7 +332,7 @@ class MorseApp:
         while True:
             await sleep_ms(25)
             f = self._feed
-            if not f:
+            if not (f or self._link):
                 continue
             if self._sig() != self._sig_last:
                 self._push_state()
@@ -280,7 +340,8 @@ class MorseApp:
             quiet += 1
             if quiet >= 400:                    # every ~10 s of nothing, so the connection isn't thought dead
                 quiet = 0
-                f.put(": keep-alive\n\n")
+                if f:
+                    f.put(": keep-alive\n\n")
 
     async def stream(self, writer):
         """GET /stream: one page at a time. A newer page takes over and the older one is told to stop asking."""
@@ -325,6 +386,9 @@ class MorseApp:
             "clear_word_ms": self.dec.clear_word_ms,
             "hints": self.hints,
             "hold": self.hold,
+            "rkey": self.rkey,
+            "hot": max(0, self.hot_until - self.clock),
+            "link": self._link is not None,
             "scale": self.scale,
             "goat": self.goat,
             "goat_ok": bool(getattr(self.hw, "goat_ok", False)),
@@ -458,8 +522,8 @@ class MorseApp:
                 return None                     # not on the box: handle() answers 404
         return None
 
-    def handle(self, method, path, body):
-        """-> (status, content_type, payload_bytes)"""
+    def handle(self, method, path, body, link=False):
+        """-> (status, content_type, payload_bytes). link: the request came over the USB serial link, not the network."""
         path = path.split("?")[0]
         try:
             if method == "GET":
@@ -482,7 +546,7 @@ class MorseApp:
                     if "wpm" in data:
                         self.tx_wpm = _wpm(data["wpm"], self.tx_wpm)
                         self._changed_at = self.clock if self.clock else 1
-                    if morse.encode(text) and len(self.queue) < 5:
+                    if morse.encode(text) and len(self.queue) < 5 and self.clock >= self.hot_until:
                         self.queue.append(text)
                 elif path == "/stop":
                     self.queue = []
@@ -490,6 +554,9 @@ class MorseApp:
                 elif path == "/clear":
                     if data.get("what") == "word":
                         self.dec.clear_word()
+                    elif data.get("what") == "letter":
+                        self.dec.clear_letter()
+                        self.dec.up_at = self.clock         # as when the key does it: the word-pause clock starts again
                     else:
                         self.dec.clear_all()
                 elif path == "/settings":
@@ -504,6 +571,10 @@ class MorseApp:
                         asyncio.create_task(self._feedback(tuple((f, 260) for f in self._cues)))
                     else:
                         asyncio.create_task(self._feedback(((config.TONE_HZ, 500),)))
+                elif path == "/rkey":
+                    if not link:
+                        return self._json({"error": "the remote key only works over the serial link"}, "403 Forbidden")
+                    self._rkey(bool(data.get("down")))
                 elif path == "/sim/key" and hasattr(self.hw, "set_virtual"):
                     self.hw.set_virtual(bool(data.get("down")))
                 else:

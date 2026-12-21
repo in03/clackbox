@@ -77,6 +77,11 @@ async def main():
     ip = start_wifi()
     print("MorsePi ready: http://%s:%d" % (ip, config.PORT))
     app.start()
+    try:
+        import link
+        link.start(app)             # USB serial: a computer on the cable can drive the box (see link.py)
+    except Exception as e:
+        print("serial link off:", e)
     await server.serve(app, "0.0.0.0", config.PORT)
     guard = Guard(app, reset=machine.reset)
     guard.install()

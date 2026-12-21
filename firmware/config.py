@@ -39,6 +39,8 @@ SPEAKER_DUTY = 0.5  # 0..1, 0.5 is loudest for a square wave
 
 # ---- Speed ------------------------------------------------------------------
 TX_WPM = 10         # sending speed (words per minute); solenoids prefer 8-15
+SOL_MAX_ON_MS = 10000     # the solenoid is never held on longer than this (it would cook): it's let go, then
+SOL_COOLDOWN_MS = 30000   # it can't be used again for this long, and the page says "Solenoid too hot"
 SOL_TRIM_MS = 0     # added to each solenoid pulse (can be negative) to cancel
                     # mechanical lag; the following gap is shortened to match
 DEBOUNCE_MS = 5
