@@ -113,6 +113,7 @@ css.textContent = `
 #rmt h2{margin:0 0 6px;font:700 24px/1.2 var(--sans)} #rmt h3{margin:20px 0 6px;font:700 17px/1.3 var(--sans)}
 #rmt p{margin:0 0 .7em;color:var(--text)} #rmt .row{display:flex;gap:10px;align-items:stretch} #rmt .btn{margin:0}
 #rcode{flex:1;min-width:0;padding:10px 12px;font:700 22px/1 var(--mono);letter-spacing:.25em;text-transform:uppercase;text-align:center;color:var(--paper);background:#0d0a07;border:1px solid #060403;border-radius:4px}
+#rskip{display:block;margin:6px auto 0;padding:6px 10px;background:none;border:0;color:var(--mute);text-decoration:underline;cursor:pointer;font:inherit;font-size:14px}
 #rmsg{color:#ffcfb8;min-height:1.4em} #rmt hr{border:0;border-top:1px solid #3a2e1f;margin:20px 0 0}
 #rbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 16px 10px;padding:8px 12px;border-radius:6px;background:#0d0a07;border:1px solid #060403;color:var(--text);font-size:14px}
 #rbar b{font:700 17px/1 var(--mono);letter-spacing:.18em;color:var(--paper)} #rbar .sp{flex:1}
@@ -121,17 +122,18 @@ css.textContent = `
 document.head.appendChild(css);
 
 const ov = document.createElement("div");
-ov.id = "rmt";
+ov.id = "rmt"; ov.hidden = true;                      // not until the tour is done (see offer)
 ov.innerHTML = `<div class="rcard">
-<h2>Morse Pi remote</h2>
-<p>Tap a real Morse key from anywhere, or share yours with a friend.</p>
-<h3>Join a friend</h3>
-<div class="row"><input id="rcode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button id="rjoin" class="btn">Join</button></div>
-<hr>
+<h2>Connect</h2>
 <h3>I have the box</h3>
-<p id="rhow">Plug the box into this computer with its USB cable, then connect.</p>
+<p id="rhow">Use it over its USB cable, no Wi-Fi needed. Once it is connected you can also share it with a friend.</p>
 <button id="rconn" class="btn dark">Connect my box</button>
+<hr>
+<h3>Join a friend</h3>
+<p>Have a code from someone sharing their box?</p>
+<div class="row"><input id="rcode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button id="rjoin" class="btn">Join</button></div>
 <p id="rmsg" role="status"></p>
+<button id="rskip" class="skip">Not now</button>
 </div>`;
 const bar = document.createElement("div");
 bar.id = "rbar"; bar.hidden = true;
@@ -145,12 +147,30 @@ const place = () => {
 place();
 if (!navigator.serial) {
   $("rconn").disabled = true;
-  $("rhow").textContent = "Connecting a box needs Chrome or Edge on a computer. To join a friend, use the code above.";
+  $("rhow").textContent = "Connecting a box needs Chrome or Edge on a computer. To join a friend, use the code below.";
 }
 const hash = (location.hash || "").replace("#", "").toUpperCase();
 if (/^[A-Z0-9]{4,8}$/.test(hash)) $("rcode").value = hash;
 const hide = () => { ov.hidden = true; };
 const show = () => { ov.hidden = false; };
+
+/* The connect panel waits for the first-visit tour to finish, then appears once. "Not now" leaves a small bar to open it again. */
+let asked = false;
+const idle = () => {
+  if (box || (gconn && gconn.open)) return;
+  setBar('<span>Not connected</span><span class="sp"></span><button class="btn dark" id="ropen">Connect\u2026</button>');
+  $("ropen").onclick = () => { setBar(""); show(); };
+};
+const skip = () => { hide(); idle(); };
+$("rskip").onclick = skip;
+addEventListener("keydown", e => { if (e.key === "Escape" && !ov.hidden && !(typeof hmode !== "undefined" && hmode)) skip(); });
+const offer = () => { if (!asked) { asked = true; show(); } };
+addEventListener("DOMContentLoaded", () => {
+  if (typeof hmode !== "undefined" && hmode) {          // the tour is open: wait for it to close
+    const close = window.helpClose;
+    window.helpClose = function () { const was = hmode; close.apply(this, arguments); if (was && !hmode) offer(); };
+  } else offer();
+});
 
 /* ---------- host: the box on USB, shared by a code ---------- */
 let box = null, peer = null, guest = null, code = "", wantBox = false, guestSend = null;
