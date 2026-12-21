@@ -118,6 +118,9 @@ css.textContent = `
 #rbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 16px 10px;padding:8px 12px;border-radius:6px;background:#0d0a07;border:1px solid #060403;color:var(--text);font-size:14px}
 #rbar b{font:700 17px/1 var(--mono);letter-spacing:.18em;color:var(--paper)} #rbar .sp{flex:1}
 #rbar .btn{padding:7px 12px;font-size:14px;margin:0}
+#rbar .who{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:14px;font-weight:600;background:#1b1611;border:1px solid #3a2e1f;white-space:nowrap}
+#rbar .who.me{color:#c9f0b8;border-color:#2f6a1d} #rbar .who.them{color:#ffd58a;border-color:#a65f00}
+#rbar .btn.dim{opacity:.5;box-shadow:none}
 body.viewonly #simkey,body.viewonly #send,body.viewonly #stop,body.viewonly #clr,body.viewonly #rxclr{opacity:.45}
 body.viewonly #msg{caret-color:transparent}
 `;
@@ -185,8 +188,9 @@ function paintLock() {
   const lock = !mine();
   document.querySelectorAll(".tabs, .strip, #p-ttm, #p-mtt").forEach(el => { el.inert = lock; });
   document.body.classList.toggle("viewonly", lock);
-  const b = $("rtake");
-  if (b) { b.disabled = mine(); b.textContent = mine() ? "You have control" : (me === "host" ? "Take control back" : "Take control"); }
+  const b = $("rtake"), w = $("rwho");
+  if (b) { b.textContent = "Take control"; b.className = mine() ? "btn dark dim" : "btn"; b.title = mine() ? "You already have control" : "Take control from your friend"; }   // always there on both sides; it only does something when your friend has control
+  if (w) { w.className = "who " + (mine() ? "me" : "them"); w.innerHTML = '<i class="lamp ' + (mine() ? "ok" : "on") + '"></i>' + (mine() ? "You\u2019re controlling" : "Friend controlling"); }
   if (lock && typeof simKey === "function" && simKey.d) simKey(false);   // a key held as control moves is let go
 }
 const sendDraft = () => {
@@ -255,7 +259,7 @@ function hostBar() {
   if (!peer) { setBar('<span><i class="lamp ok"></i> Box connected</span><span class="sp"></span><button class="btn" id="rshare">Share with a friend</button>'); $("rshare").onclick = startShare; return; }
   const link = location.origin + location.pathname + "#" + code;
   setBar('<span>Code <b id="rc">' + (code || "\u2026") + '</b></span><span id="rst">' + (guest ? "Friend connected" : "Waiting for your friend\u2026") + '</span><span class="sp"></span>' +
-    (guest ? '<button class="btn dark" id="rtake"></button>' : "") + '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
+    (guest ? '<span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button>' : "") + '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
   paintLock();
   $("rcopy").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $("rcopy").textContent = "Copied"; }, () => { prompt("Copy this link", link); }); };
   $("rstop").onclick = () => stopShare();
@@ -416,7 +420,7 @@ function dial(first) {
 }
 function gBar() {
   if (!$("rrtt")) {                                    // built once, so a tap on Take control never lands on a bar that is being redrawn
-    setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span id="rrtt"></span><span class="sp"></span><button class="btn dark" id="rtake"></button><button class="btn dark" id="rleave">Leave</button>');
+    setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span id="rrtt"></span><span class="sp"></span><span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button><button class="btn dark" id="rleave">Leave</button>');
     $("rleave").onclick = leave;
   }
   $("rrtt").textContent = rtt ? rtt + " ms" : "";
