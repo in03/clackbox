@@ -121,10 +121,14 @@ css.textContent = `
 #rbar .who{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:14px;font-weight:600;background:#1b1611;border:1px solid #3a2e1f;white-space:nowrap}
 #rbar .who.me{color:#c9f0b8;border-color:#2f6a1d} #rbar .who.them{color:#ffd58a;border-color:#a65f00}
 #rbar .btn.dim{opacity:.5;box-shadow:none}
-#rbar{gap:10px;padding:10px 12px}
-#rbar .g{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
-#rbar .g.c .who,#rbar .g.c .btn{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding-top:9px;padding-bottom:9px}
-#rbar .g.a .btn{flex:1 1 0;min-width:0;padding-top:9px;padding-bottom:9px}
+#rbar{gap:8px;padding:8px 10px}
+#rbar .btn{min-height:36px;padding:6px 14px;box-shadow:0 2px 0 rgba(0,0,0,.65),inset 0 1px 0 rgba(255,255,255,.22)}
+#rbar .btn:active:not(:disabled){transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+#rbar .g{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:6px 8px;min-width:0}
+#rbar .g.c .who{flex:1 1 0;min-width:0;justify-content:flex-start}
+#rbar .g.c .btn{flex:0 0 auto}
+#rbar .g.a .btn{flex:1 1 0;min-width:0}
+#rbar:not([hidden])~#banner{display:none!important}
 @media(max-width:560px){#rbar{margin:0 10px 10px}}
 @media(max-width:360px){#rbar{font-size:13px}#rbar b{font-size:15px;letter-spacing:.1em}#rbar .who{padding:5px 8px;gap:6px}#rbar .btn{font-size:13px}#rrtt{display:none}}
 body.viewonly #simkey,body.viewonly #send,body.viewonly #stop,body.viewonly #clr,body.viewonly #rxclr{opacity:.45}
