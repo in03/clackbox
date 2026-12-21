@@ -6,6 +6,7 @@ The computer sends one JSON object per line and the box answers the same way:
     <- {"i":7,"c":200,"b":{...state...}}                         its answer (i is echoed back)
     <- {"ev":"s","d":{...state...}}                              pushed whenever anything changes (like /stream)
     <- {"ev":"e","d":[k,i,on,ms]}                                a dot, dash or gap just began while sending
+    -> {"hello":1}                                               opens a session (the box answers {"ev":"hello"} and the state)
     -> {"ping":1}                                                every few seconds, so the box knows someone is there
 
 The box says nothing until the computer has spoken, and stops again when the pings stop, so a cable that is only
@@ -87,7 +88,8 @@ class Link:
             return
         app = self.app
         self.seen = app.clock
-        if app._link is None:
+        if app._link is None or "hello" in m:           # "hello" opens a session, even if the last one never closed
+            app._rkey(False)
             app._link = self
             self.io.write('{"ev":"hello","v":1}\n')
             app._push_state()

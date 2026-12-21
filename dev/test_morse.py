@@ -1185,6 +1185,10 @@ async def link_checks():
         got = io.lines()
         assert got[0] == {"ev": "hello", "v": 1} and got[1]["ev"] == "s" and got[1]["d"]["link"] is True, got
         io.out.clear()
+        io.inp = json.dumps({"hello": 1}) + "\n"                # a new session while the old one never closed: answered again
+        await asyncio.sleep(0.1)
+        assert [x for x in io.lines() if x.get("ev") == "hello"] and any(x.get("ev") == "s" for x in io.lines())
+        io.out.clear()
 
         io.inp = ask(7, "GET", "/state")
         await asyncio.sleep(0.1)

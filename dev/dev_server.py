@@ -30,14 +30,43 @@ def wav_from_raw(raw, rate=22050):
             b"data" + struct.pack("<I", len(raw)) + raw)
 
 
+class DevSerial:
+    """Stands in for the USB cable: the browser's pretend serial port (see dev/serial_mock.js) talks to this over HTTP."""
+
+    def __init__(self):
+        self.inp = ""
+        self.listeners = []
+
+    def read(self):
+        t, self.inp = self.inp, ""
+        return t
+
+    def write(self, text):
+        for q in self.listeners:
+            q.put_nowait(text)
+
+
 class SimApp(MorseApp):
     """Adds a live beep stream (Server-Sent Events) for the browser to play."""
 
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.streams["/events"] = self.beeps
+        self.streams["/_serial/r"] = self.serial_out
+        self.serial = DevSerial()
 
-    def handle(self, method, path, body):
+    def handle(self, method, path, body, link=False):
+        p = path.split("?")[0]
+        if p == "/_serial/w" and method == "POST":
+            self.serial.inp += body.decode()
+            return "204 No Content", "text/plain", b""
+        site = {"/remote": "index.html", "/remote.js": "remote.js", "/peerjs.min.js": "peerjs.min.js"}.get(p)
+        if site and method == "GET":                 # the public site, as build_site.py made it
+            try:
+                with open(os.path.join(FW, "..", "site", "dist", site), "rb") as f:
+                    return "200 OK", "text/html; charset=utf-8" if site.endswith(".html") else "application/javascript", f.read()
+            except OSError:
+                return "404 Not Found", "text/plain", b"run dev/build_site.py first"
         if method == "GET" and path.split("?")[0] == "/goat.wav" and getattr(self.hw, "goat_ok", False):
             stage = 0
             if "stage=" in path:
@@ -49,7 +78,22 @@ class SimApp(MorseApp):
             if pcm is None:
                 return "204 No Content", "text/plain", b""      # no such pitch version (quietly, no console error)
             return "200 OK", "audio/wav", wav_from_raw(pcm)
-        return super().handle(method, path, body)
+        return super().handle(method, path, body, link)
+
+    async def serial_out(self, writer):
+        q = asyncio.Queue()
+        self.serial.listeners.append(q)
+        try:
+            writer.write(b"HTTP/1.0 200 OK\r\nContent-Type: text/event-stream\r\nCache-Control: no-store\r\nConnection: close\r\n\r\n")
+            await writer.drain()
+            while True:
+                text = await q.get()
+                writer.write(b"data: " + json.dumps(text).encode() + b"\n\n")
+                await writer.drain()
+        except Exception:
+            pass
+        finally:
+            self.serial.listeners.remove(q)
 
     async def beeps(self, writer):
         q = asyncio.Queue()
@@ -76,6 +120,8 @@ async def main(port=8080):
     app = SimApp(SimHW(goat_file=goat), os.path.join(FW, "index.html"),
                  os.environ.get("SETTINGS_FILE") or os.path.join(HERE, "sim_settings.json"))   # kept between runs
     app.start()
+    import link
+    link.start(app, app.serial)
     srv = await server.serve(app, "127.0.0.1", port)
     print("Morse Pi simulator: http://127.0.0.1:%d   (Ctrl+C to stop)" % port)
     async with srv:

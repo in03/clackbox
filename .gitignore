@@ -3,3 +3,4 @@ __pycache__/
 dev/sim_settings.json
 Claude outputs/
 *.tmp
+site/dist/

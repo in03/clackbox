@@ -157,3 +157,40 @@ If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWO
 ## Self-protection (guard.py)
 
 The box restarts itself if it runs out of memory or the key loop stops, tidies memory when nothing is beeping, and keeps a hardware watchdog fed only while the key loop is alive. Open `http://192.168.4.1/mem` to see free memory, the biggest single block available (fragmentation shows up here), the lowest of each, and why the box last restarted (stored in `crash.txt` on the Pico). Set `WATCHDOG_MS = 0` in `config.py` while you are editing over USB: with the watchdog on, a program stopped at the REPL is reset after about 8 seconds. Copy `guard.py` along with `main.py`, `app.py`, `server.py`, `hw_pico.py` and `config.py`.
+
+## Remote play (USB, plus a friend's browser)
+
+Lets someone far away tap the box's key and run the app, e.g. a friend on a video call. The box itself never goes
+on the internet: it stays on its USB cable, and your computer's browser is the go-between.
+
+**How to use it**
+1. Plug the box into your computer by USB. Open the public site in **Chrome or Edge** (Web Serial needs them, and
+   needs `https`, so it can't run from `http://192.168.4.1`). Close Thonny / `mpremote` first: only one program can
+   have the port.
+2. Press **Connect my box**, pick the Pico, then **Share with a friend**. You get a 6-character code and a link.
+3. Your friend opens the link (any browser, phone included) or types the code. A bar shows "Friend connected"
+   with a Disconnect button. Their **Hold to tap** button (or Space) works the box's real key through the solenoid.
+
+**How it works**
+- `firmware/link.py` reads JSON lines from the USB serial port and tunnels the normal web API over it (and pushes
+  state like `/stream` does). It says nothing until the page speaks, and stops when the pings stop.
+- `/rkey` (hold the solenoid down) is accepted **only** over that serial link; over wifi it answers 403.
+- `site/remote.js` is the Web Serial side plus WebRTC (PeerJS) between the two browsers. Taps are timestamped by
+  the friend's browser and replayed on yours `PLAYOUT` ms later (150 by default, `?delay=` in the URL to try
+  another) so their dots and dashes keep their length. The friend hears their own tap straight away.
+- The friend can use: send, stop, clear / backspace / delete word, settings, beep, and the key. Nothing else.
+- **Solenoid limit:** never held on for more than `SOL_MAX_ON_MS` (10 s); then it lets go, refuses to move for
+  `SOL_COOLDOWN_MS` (30 s) and both pages show "Solenoid too hot. Please wait and try again later."
+- An unused code expires after 15 minutes; only one friend at a time; if they drop mid-tap the key is let go.
+
+**Publishing the site**: `python dev/build_site.py` makes `site/dist/` (the box's own page plus PeerJS and
+`remote.js`). It's plain static files: upload that folder to Vercel (or anything that serves https).
+Matchmaking uses PeerJS's free public server and free STUN/TURN relays; if they prove flaky, run your own
+`peer` server and add `{host, port, path, secure}` to `PEER` in `remote.js`. A relay (TURN) is only needed for
+the ~1 in 5 networks that block direct connections.
+
+**Testing without a box**: `python dev/dev_server.py`, `python dev/build_site.py`, then open
+`http://127.0.0.1:8080/remote`. `dev/serial_mock.js` is a pretend Web Serial port for browser tests.
+
+**Not yet tried on the real board**: reading the USB port from MicroPython (`link.StdIO`), the 10 s limit on the
+real solenoid, and a connect/unplug/replug cycle. Check these before relying on it.

@@ -1,0 +1,368 @@
+/* Morse Pi remote: lets the page drive a box over USB (Web Serial) and share it with a friend's browser (WebRTC).
+   Loaded only on the public site, before the page's own script (dev/build_site.py puts it there).
+
+   The page asks window.TR for three things: api(path, body), live(onState, onTap) and key(down).
+   Whichever way is connected answers them: the USB cable to the box (host), or the host's browser (guest). */
+(function () {
+"use strict";
+const Q = new URLSearchParams(location.search);
+const PLAYOUT = +Q.get("delay") || 150;                 // ms the host holds a friend's taps back, so their rhythm survives the trip
+const ID = "morsepi-";
+const ALPHA = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";        // no 0/O, 1/I/L
+const PICO = 0x2e8a;                                    // Raspberry Pi's USB vendor id
+const PEER = Q.get("peerhost") ? {host: Q.get("peerhost"), port: +Q.get("peerport") || 9000, path: "/", secure: false} : {};
+const ALLOWED = {"GET /state": 1, "POST /send": 1, "POST /stop": 1, "POST /clear": 1, "POST /settings": 1, "POST /beep": 1};
+const $ = id => document.getElementById(id);
+const now = () => performance.now();
+const ascii = s => s.replace(/[\u007f-\uffff]/g, c => "\\u" + ("0000" + c.charCodeAt(0).toString(16)).slice(-4));   // only ASCII goes down the cable
+
+/* ---------- what the page talks to ---------- */
+const H = {s: null, e: null};                           // the page's handlers for pushed state and taps
+const TR = window.TR = {
+  cur: null,                                            // the connected way: {api, key}
+  api: (p, b) => TR.cur ? TR.cur.api(p, b) : Promise.reject(new Error("not connected")),
+  live: (s, e) => { H.s = s; H.e = e; },
+  key: d => { if (TR.cur) TR.cur.key(d); },
+};
+let lastState = null;
+const onS = s => { lastState = s; H.s && H.s(s); };
+const onE = e => { H.e && H.e(e); };
+
+/* ---------- the box on the USB cable ---------- */
+class SerialBox {
+  constructor() { this.pend = new Map(); this.n = 0; this.buf = ""; this.up = false; this.taps = []; this.state = []; }
+  async open(port) {
+    this.port = port;
+    await port.open({baudRate: 115200});
+    try { await port.setSignals({dataTerminalReady: true, requestToSend: true}); } catch (e) {}
+    this.writer = port.writable.getWriter();
+    this.enc = new TextEncoder();
+    this.reading = this.readLoop();
+    const t0 = now();
+    while (!this.up && now() - t0 < 5000) {            // knock until the box answers
+      this.write({hello: 1});
+      await new Promise(r => setTimeout(r, 300));
+    }
+    if (!this.up) { await this.close(); throw new Error("The box didn't answer. Is it plugged in and running the Morse Pi software? Unplug it, plug it back in and try again."); }
+    this.pinger = setInterval(() => this.write({ping: 1}), 2000);
+  }
+  write(obj) { return this.writer.write(this.enc.encode(ascii(JSON.stringify(obj)) + "\n")).catch(() => {}); }
+  async readLoop() {
+    const dec = new TextDecoder();
+    try {
+      this.reader = this.port.readable.getReader();
+      for (;;) {
+        const {value, done} = await this.reader.read();
+        if (done) break;
+        this.feed(dec.decode(value, {stream: true}));
+      }
+    } catch (e) {}
+    this.gone();
+  }
+  feed(t) {
+    this.buf += t;
+    let i;
+    while ((i = this.buf.indexOf("\n")) >= 0) {
+      const l = this.buf.slice(0, i).trim();
+      this.buf = this.buf.slice(i + 1);
+      if (l[0] === "{") { try { this.line(JSON.parse(l)); } catch (e) {} }
+    }
+    if (this.buf.length > 20000) this.buf = "";
+  }
+  line(m) {
+    if (m.ev === "hello") this.up = true;
+    else if (m.ev === "s") { onS(m.d); if (guestSend) guestSend({t: "s", d: m.d}); }
+    else if (m.ev === "e") { onE(m.d); if (guestSend) guestSend({t: "e", d: m.d}); }
+    else if (m.i !== undefined) {
+      const p = this.pend.get(m.i);
+      if (!p) return;
+      this.pend.delete(m.i); clearTimeout(p.t);
+      if (m.c >= 200 && m.c < 300 && m.b) { m.b.__a = p.a; p.res(m.b); } else p.rej(new Error("box said " + m.c));
+    }
+  }
+  request(method, path, body) {
+    return new Promise((res, rej) => {
+      const i = ++this.n, a = now();
+      const t = setTimeout(() => { this.pend.delete(i); rej(new Error("timeout")); }, 3500);
+      this.pend.set(i, {res, rej, t, a});
+      const m = {i, m: method, p: path};
+      if (body !== undefined) m.b = body;
+      this.write(m);
+    });
+  }
+  async close() {
+    clearInterval(this.pinger); this.pinger = 0;
+    try { await this.reader.cancel(); } catch (e) {}
+    try { this.reader && this.reader.releaseLock(); } catch (e) {}
+    try { this.writer && this.writer.releaseLock(); } catch (e) {}
+    try { await this.port.close(); } catch (e) {}
+  }
+  gone() {
+    clearInterval(this.pinger); this.pinger = 0;
+    this.pend.forEach(p => { clearTimeout(p.t); p.rej(new Error("closed")); });
+    this.pend.clear();
+    if (this.onGone) this.onGone();
+  }
+}
+
+/* ---------- the panel ---------- */
+const css = document.createElement("style");
+css.textContent = `
+#rmt{position:fixed;inset:0;z-index:70;display:flex;align-items:flex-start;justify-content:center;padding:70px 14px 14px;background:rgba(6,4,2,.88);overflow:auto}
+#rmt .rcard{width:100%;max-width:460px;padding:22px;border-radius:6px;background:#241c14;border:1px solid #060403;box-shadow:0 10px 40px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.08)}
+#rmt h2{margin:0 0 6px;font:700 24px/1.2 var(--sans)} #rmt h3{margin:20px 0 6px;font:700 17px/1.3 var(--sans)}
+#rmt p{margin:0 0 .7em;color:var(--text)} #rmt .row{display:flex;gap:10px;align-items:stretch} #rmt .btn{margin:0}
+#rcode{flex:1;min-width:0;padding:10px 12px;font:700 22px/1 var(--mono);letter-spacing:.25em;text-transform:uppercase;text-align:center;color:var(--paper);background:#0d0a07;border:1px solid #060403;border-radius:4px}
+#rmsg{color:#ffcfb8;min-height:1.4em} #rmt hr{border:0;border-top:1px solid #3a2e1f;margin:20px 0 0}
+#rbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 16px 10px;padding:8px 12px;border-radius:6px;background:#0d0a07;border:1px solid #060403;color:var(--text);font-size:14px}
+#rbar b{font:700 17px/1 var(--mono);letter-spacing:.18em;color:var(--paper)} #rbar .sp{flex:1}
+#rbar .btn{padding:7px 12px;font-size:14px;margin:0}
+`;
+document.head.appendChild(css);
+
+const ov = document.createElement("div");
+ov.id = "rmt";
+ov.innerHTML = `<div class="rcard">
+<h2>Morse Pi remote</h2>
+<p>Tap a real Morse key from anywhere, or share yours with a friend.</p>
+<h3>Join a friend</h3>
+<div class="row"><input id="rcode" maxlength="6" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Code"><button id="rjoin" class="btn">Join</button></div>
+<hr>
+<h3>I have the box</h3>
+<p id="rhow">Plug the box into this computer with its USB cable, then connect.</p>
+<button id="rconn" class="btn dark">Connect my box</button>
+<p id="rmsg" role="status"></p>
+</div>`;
+const bar = document.createElement("div");
+bar.id = "rbar"; bar.hidden = true;
+const msg = t => { $("rmsg").textContent = t || ""; };
+const setBar = html => { bar.innerHTML = html; bar.hidden = !html; };
+const place = () => {
+  document.body.appendChild(ov);
+  const b = $("banner"); if (b) b.parentNode.insertBefore(bar, b);
+  const bn = $("banner"); if (bn) bn.textContent = "Lost the connection to the box. Trying to reconnect\u2026";
+};
+place();
+if (!navigator.serial) {
+  $("rconn").disabled = true;
+  $("rhow").textContent = "Connecting a box needs Chrome or Edge on a computer. To join a friend, use the code above.";
+}
+const hash = (location.hash || "").replace("#", "").toUpperCase();
+if (/^[A-Z0-9]{4,8}$/.test(hash)) $("rcode").value = hash;
+const hide = () => { ov.hidden = true; };
+const show = () => { ov.hidden = false; };
+
+/* ---------- host: the box on USB, shared by a code ---------- */
+let box = null, peer = null, guest = null, code = "", wantBox = false, guestSend = null;
+
+async function pickPort() {
+  const known = (await navigator.serial.getPorts()).filter(p => (p.getInfo().usbVendorId === PICO));
+  if (known.length === 1) return known[0];
+  return navigator.serial.requestPort({filters: [{usbVendorId: PICO}]});
+}
+$("rconn").onclick = async () => {
+  msg("");
+  $("rconn").disabled = true;
+  try {
+    const port = await pickPort();
+    await connectBox(port);
+    hide();
+  } catch (e) {
+    msg(e.name === "NotFoundError" ? "No box chosen." : e.message || String(e));
+  }
+  $("rconn").disabled = false;
+};
+async function connectBox(port) {
+  const b = new SerialBox();
+  b.onGone = () => {
+    if (box !== b) return;
+    box = null; TR.cur = null; stopShare(true);
+    if (wantBox) { setBar('<span>Box unplugged. Plug it back in\u2026</span><span class="sp"></span><button class="btn dark" id="rre">Connect again</button>'); $("rre").onclick = () => { show(); }; }
+  };
+  await b.open(port);
+  box = b; wantBox = true;
+  TR.cur = {
+    api: (p, body) => box ? box.request(body === undefined ? "GET" : "POST", p, body) : Promise.reject(new Error("no box")),
+    key: d => { if (box) box.request("POST", "/rkey", {down: d}).catch(() => {}); },
+  };
+  hostBar();
+  box.request("GET", "/state").then(s => onS(s)).catch(() => {});
+}
+function hostBar() {
+  if (!box) return;
+  if (!peer) { setBar('<span><i class="lamp ok"></i> Box connected</span><span class="sp"></span><button class="btn" id="rshare">Share with a friend</button>'); $("rshare").onclick = startShare; return; }
+  const link = location.origin + location.pathname + "#" + code;
+  setBar('<span>Code <b id="rc">' + (code || "\u2026") + '</b></span><span id="rst">' + (guest ? "Friend connected" : "Waiting for your friend\u2026") + '</span><span class="sp"></span>' +
+    '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
+  $("rcopy").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $("rcopy").textContent = "Copied"; }, () => { prompt("Copy this link", link); }); };
+  $("rstop").onclick = () => stopShare();
+}
+function makeCode() {
+  const a = new Uint8Array(6); crypto.getRandomValues(a);
+  return [...a].map(x => ALPHA[x % ALPHA.length]).join("");
+}
+function startShare() {
+  if (peer) return;
+  code = makeCode();
+  const p = peer = new Peer(ID + code, PEER);
+  p.on("open", hostBar);
+  p.on("error", e => {
+    if (peer !== p) return;
+    if (e.type === "unavailable-id") { p.destroy(); peer = null; startShare(); return; }
+    setBar('<span>Couldn\'t reach the matchmaking server (' + e.type + ').</span><span class="sp"></span><button class="btn dark" id="rtry">Try again</button>');
+    $("rtry").onclick = () => { stopShare(true); hostBar(); };
+  });
+  p.on("connection", conn => {
+    if (guest) { conn.on("open", () => { conn.send({t: "busy"}); setTimeout(() => conn.close(), 300); }); return; }
+    acceptGuest(conn);
+  });
+  setTimeout(() => { if (peer === p && !guest) { stopShare(); } }, 15 * 60 * 1000);   // an unused code expires
+  hostBar();
+}
+function stopShare(quiet) {
+  if (guest) { try { guest.close(); } catch (e) {} }
+  endGuest();
+  if (peer) { try { peer.destroy(); } catch (e) {} peer = null; }
+  code = "";
+  if (!quiet) hostBar();
+}
+/* a friend's key taps are replayed here a little later than they were made, with their spacing kept */
+const PQ = {off: Infinity, last: 0, lastT: 0, held: false, timers: new Set()};
+function playKey(m) {
+  const t = now();
+  PQ.off = Math.min(PQ.off + 0.001 * (t - PQ.last), t - m.at);     // the quickest the trip has been, creeping up slowly
+  PQ.last = t;
+  const at = Math.max(m.at + PQ.off + PLAYOUT, PQ.lastT + 1);       // never out of order
+  PQ.lastT = at;
+  const id = setTimeout(() => { PQ.timers.delete(id); keyBox(m.d); }, Math.max(0, at - t));
+  PQ.timers.add(id);
+}
+function keyBox(d) {
+  PQ.held = !!d;
+  if (box) box.request("POST", "/rkey", {down: !!d}).catch(() => {});
+}
+function acceptGuest(conn) {
+  guest = conn;
+  const send = o => { try { conn.send(o); } catch (e) {} };
+  conn.on("open", () => {
+    hostBar();
+    if (lastState) send({t: "s", d: lastState});
+  });
+  conn.on("data", m => {
+    if (!m || typeof m !== "object") return;
+    if (m.t === "key") playKey(m);
+    else if (m.t === "ping") send({t: "pong", at: m.at});
+    else if (m.t === "req") {
+      const ok = ALLOWED[m.m + " " + m.p] && box;
+      if (!ok) { send({t: "res", i: m.i, c: 403}); return; }
+      box.request(m.m, m.p, m.b).then(b => { delete b.__a; send({t: "res", i: m.i, c: 200, b}); }, () => send({t: "res", i: m.i, c: 502}));
+    }
+  });
+  conn.on("close", () => { if (guest === conn) { endGuest(); hostBar(); } });
+  conn.on("error", () => { if (guest === conn) { endGuest(); hostBar(); } });
+  guestSend = send;
+  hostBar();
+}
+function endGuest() {
+  guest = null; guestSend = null;
+  PQ.timers.forEach(clearTimeout); PQ.timers.clear(); PQ.off = Infinity; PQ.lastT = 0;
+  if (PQ.held) keyBox(false);                         // a friend who vanishes mid-tap doesn't leave the key down
+}
+/* ---------- guest: another browser on the end of a code ---------- */
+let gpeer = null, gconn = null, gcode = "", gwant = false, greq = new Map(), gn = 0, gping = 0, rtt = 0, gtimer = 0;
+$("rjoin").onclick = () => joinCode($("rcode").value.trim().toUpperCase());
+$("rcode").onkeydown = e => { if (e.key === "Enter") $("rjoin").click(); };
+function joinCode(c) {
+  if (!/^[A-Z0-9]{4,8}$/.test(c)) { msg("That doesn't look like a code."); return; }
+  msg("Connecting\u2026");
+  $("rjoin").disabled = true;
+  gcode = c; gwant = true;
+  gpeer = new Peer(PEER);
+  gpeer.on("open", () => dial(true));
+  gpeer.on("error", e => {
+    if (e.type === "peer-unavailable") { fail("No box is sharing that code. Check it with your friend."); return; }
+    fail("Couldn't connect (" + e.type + ").");
+  });
+}
+function fail(t) {
+  if (gconn && gconn.open) return;
+  $("rjoin").disabled = false;
+  if (!ov.hidden) msg(t);
+}
+function dial(first) {
+  if (!gwant) return;
+  const c = gconn = gpeer.connect(ID + gcode, {reliable: true, serialization: "json"});
+  const guard = setTimeout(() => { if (!c.open) { try { c.close(); } catch (e) {} fail("Couldn't connect. Ask your friend to share again."); } }, 12000);
+  c.on("open", () => {
+    clearTimeout(guard);
+    TR.cur = {api: gApi, key: gKey};
+    ov.hidden = true; $("rjoin").disabled = false; msg("");
+    gBar();
+    gping = setInterval(() => c.send({t: "ping", at: now()}), 2000);
+    c.send({t: "ping", at: now()});
+    gApi("/state").then(onS).catch(() => {});
+  });
+  c.on("data", m => {
+    if (!m) return;
+    if (m.t === "s") onS(m.d);
+    else if (m.t === "e") onE(m.d);
+    else if (m.t === "pong") { rtt = Math.round(now() - m.at); gBar(); }
+    else if (m.t === "busy") { gwant = false; fail("Someone else is already connected to that box."); }
+    else if (m.t === "res") {
+      const p = greq.get(m.i);
+      if (!p) return;
+      greq.delete(m.i); clearTimeout(p.t);
+      if (m.c === 200) { m.b.__a = p.a; p.res(m.b); } else p.rej(new Error("box said " + m.c));
+    }
+  });
+  const lost = () => {
+    clearTimeout(guard); clearInterval(gping);
+    if (gconn !== c) return;
+    TR.cur = null;
+    greq.forEach(p => { clearTimeout(p.t); p.rej(new Error("closed")); }); greq.clear();
+    if (gwant) { setBar('<span>Lost the connection. Trying again\u2026</span><span class="sp"></span><button class="btn dark" id="rleave">Leave</button>'); $("rleave").onclick = leave; clearTimeout(gtimer); gtimer = setTimeout(() => dial(false), 2500); }
+  };
+  c.on("close", lost); c.on("error", lost);
+}
+function gBar() {
+  setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span>' + (rtt ? rtt + " ms" : "") + '</span><span class="sp"></span><button class="btn dark" id="rleave">Leave</button>');
+  $("rleave").onclick = leave;
+}
+function leave() {
+  gwant = false; clearTimeout(gtimer); clearInterval(gping);
+  if (gKey.d) gKey(false);
+  try { gconn && gconn.close(); } catch (e) {}
+  try { gpeer && gpeer.destroy(); } catch (e) {}
+  gconn = gpeer = null; TR.cur = null; setBar("");
+  show(); $("rjoin").disabled = false;
+}
+function gApi(path, body) {
+  return new Promise((res, rej) => {
+    if (!gconn || !gconn.open) { rej(new Error("not connected")); return; }
+    const i = ++gn, a = now();
+    const t = setTimeout(() => { greq.delete(i); rej(new Error("timeout")); }, 3500);
+    greq.set(i, {res, rej, t, a});
+    gconn.send({t: "req", i, m: body === undefined ? "GET" : "POST", p: path, b: body});
+  });
+}
+let ac = null, osc = null, gain = null;
+function side(on) {                                   // the tap you hear yourself, straight away
+  try {
+    if (!ac) {
+      ac = new (window.AudioContext || window.webkitAudioContext)();
+      gain = ac.createGain(); gain.gain.value = 0;
+      osc = ac.createOscillator(); osc.frequency.value = 650; osc.connect(gain); gain.connect(ac.destination); osc.start();
+    }
+    ac.resume();
+    const v = on ? .5 * ((typeof vol === "number" ? vol : 70) / 100) ** 2 : 0;
+    gain.gain.setTargetAtTime(v, ac.currentTime, .004);
+  } catch (e) {}
+}
+function gKey(d) {
+  if (gKey.d === d) return;
+  gKey.d = d;
+  const hot = lastState && lastState.hot > 0;
+  side(d && !hot);
+  if (gconn && gconn.open) gconn.send({t: "key", d: d ? 1 : 0, at: now()});
+}
+})();
