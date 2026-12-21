@@ -366,3 +366,14 @@ function gKey(d) {
   if (gconn && gconn.open) gconn.send({t: "key", d: d ? 1 : 0, at: now()});
 }
 })();
+
+/* One extra tour step, only on the public site (the box's own page has no remote play: it is on Wi-Fi, not USB).
+   The page's STEPS list exists once its script has run, so add the step when the document has loaded. */
+addEventListener("DOMContentLoaded", () => {
+  try {
+    STEPS.splice(STEPS.length - 1, 0, ["Remote play",
+      "<p>Plug the box into a computer by USB and open this site in Chrome or Edge. Press <b>Connect my box</b>, then <b>Share with a friend</b>.</p>" +
+      "<p>Send them the code or link and they can tap the key and use the app from their own browser, wherever they are.</p>"]);
+    if (hmode) helpDraw();                              // the first-visit tour is already open: refresh its step dots
+  } catch (e) {}
+});
