@@ -380,7 +380,7 @@ function side(on, hz) {                               // the tap you hear yourse
     }
     ac.resume();
     if (hz) osc.frequency.setTargetAtTime(hz, ac.currentTime, .003);
-    const v = on ? .5 * ((typeof vol === "number" ? vol : 70) / 100) ** 2 : 0;
+    const v = on ? .25 : 0;                           // fixed: the Volume slider is the box's, your own volume is your device's
     gain.gain.setTargetAtTime(v, ac.currentTime, .004);
   } catch (e) {}
 }
