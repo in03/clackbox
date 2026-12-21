@@ -86,7 +86,8 @@ input[type=range]::-moz-range-thumb{width:22px;height:30px;border-radius:4px;bor
 .btn.dark{color:var(--text);text-shadow:0 1px 0 #000;border-color:#060403;box-shadow:0 4px 0 #060403,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.13);
   background:linear-gradient(180deg,#40362b,#272019)}
 .btn.sm{min-height:40px;padding:10px 16px;font-size:15px}
-.btn.wide{width:100%;padding:22px;margin-top:6px;touch-action:none;user-select:none}
+.btn.wide{width:100%;padding:22px;margin-top:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+body.holding,body.holding *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-height:56px;margin:18px 0 4px}
 .pane{padding-top:6px}
 
@@ -251,14 +252,14 @@ body.refopen{padding-bottom:calc(min(46vh,420px) + 12px)}
     </section>
 
     <section id="p-mtt" class="pane" role="tabpanel" aria-labelledby="tab-mtt" hidden>
+      <button id="simkey" class="btn dark wide" style="margin:0 0 14px" hidden>Hold to tap, or hold Space</button>
       <div class="screen">
         <i id="l-rx" class="lamp" title="Lights when the key is pressed"></i>
         <p id="rxhint">Tap your key. Your message appears here.</p>
         <div id="rx"></div>
         <div id="pend"></div>
       </div>
-      <div class="acts"><button id="rxbs" class="btn dark" hidden>Backspace</button><button id="rxdw" class="btn dark" hidden>Delete word</button><button id="rxclr" class="btn dark" hidden>Clear</button></div>
-      <button id="simkey" class="btn dark wide" hidden>Hold to tap, or hold Space</button>
+      <div class="acts"><button id="rxclr" class="btn dark" hidden>Clear</button></div>
       <details class="adv" id="adv">
         <summary>Advanced</summary>
         <div id="taps"></div>
@@ -447,8 +448,6 @@ $("msg").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
 });
 $("rxclr").onclick=()=>api("/clear",{what:"all"}).then(render).catch(()=>{});
-$("rxbs").onclick=()=>api("/clear",{what:"letter"}).then(render).catch(()=>{});
-$("rxdw").onclick=()=>api("/clear",{what:"word"}).then(render).catch(()=>{});
 
 /* ---------- settings ---------- */
 /* While a control is being used (and for a moment after) the box's older value must not
@@ -568,7 +567,7 @@ function render(s){
   const has=!!(s.rx||s.pending);
   setT("rx",s.rx);setH("pend",pretty(s.pending));
   $("pend").dataset.c=s.hold>=3?"r":s.hold===2?"y":(s.pending||(s.rx&&!/\s$/.test(s.rx)))?"g":"n";
-  $("rxhint").hidden=has;$("rxclr").hidden=!has;$("rxbs").hidden=$("rxdw").hidden=!(s.link&&has);
+  $("rxhint").hidden=has;$("rxclr").hidden=!has;
   const sig=s.rx+"|"+s.pending;
   if(lastRx!==null&&sig!==lastRx&&has&&tab!=="mtt")unread=true;
   lastRx=sig;
@@ -670,11 +669,13 @@ $("refX").onclick=()=>refSet(false);
 /* ---------- simulator (PC only) ---------- */
 function simKey(down){
   if(simKey.d===down)return;simKey.d=down;
+  document.body.classList.toggle("holding",!!down);if(down){try{getSelection().removeAllRanges()}catch(e){}}   // a long press must not select text or open a menu
   if(window.TR&&TR.key)return TR.key(down);
   api(simMode?"/sim/key":"/rkey",{down}).catch(()=>{});
 }
 const sk=$("simkey");
-sk.addEventListener("pointerdown",e=>{sk.setPointerCapture(e.pointerId);simKey(true)});
+sk.addEventListener("pointerdown",e=>{e.preventDefault();sk.setPointerCapture(e.pointerId);simKey(true)});
+["contextmenu","selectstart","dragstart"].forEach(n=>addEventListener(n,e=>{if(simKey.d||e.target===sk||sk.contains(e.target))e.preventDefault()}));
 ["pointerup","pointercancel","lostpointercapture"].forEach(n=>sk.addEventListener(n,()=>simKey(false)));
 addEventListener("keydown",e=>{
   if(e.code==="Space"&&!e.repeat&&keyMode&&tab==="mtt"&&!hmode&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();simKey(true)}
