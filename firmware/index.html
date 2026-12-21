@@ -86,8 +86,13 @@ input[type=range]::-moz-range-thumb{width:22px;height:30px;border-radius:4px;bor
 .btn.dark{color:var(--text);text-shadow:0 1px 0 #000;border-color:#060403;box-shadow:0 4px 0 #060403,0 7px 10px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.13);
   background:linear-gradient(180deg,#40362b,#272019)}
 .btn.sm{min-height:40px;padding:10px 16px;font-size:15px}
-/* with a key on screen the text box keeps one height (newest text at the bottom), so the key under it never moves under a finger */
-.keymode .screen{height:204px;display:flex;flex-direction:column;justify-content:flex-end}
+/* with a key on screen the text box keeps one height and scrolls (newest text at the bottom), so the key under it never moves under a finger.
+   It gets shorter while the Morse alphabet card is open, so text, key and card all fit on a phone at once. */
+.keymode .screen{min-height:0}
+.keymode #rxs{height:156px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none}
+.keymode #rxs::-webkit-scrollbar{display:none}
+body.refopen .keymode #rxs{height:96px}
+.keymode .acts{min-height:48px;margin:10px 0 4px}
 .btn.wide{width:100%;padding:22px;margin-top:6px;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 body.holding,body.holding *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .acts{display:flex;gap:12px;flex-wrap:wrap;align-items:center;min-height:56px;margin:18px 0 4px}
@@ -256,9 +261,11 @@ body.refopen{padding-bottom:calc(min(46vh,420px) + 12px)}
     <section id="p-mtt" class="pane" role="tabpanel" aria-labelledby="tab-mtt" hidden>
       <div class="screen">
         <i id="l-rx" class="lamp" title="Lights when the key is pressed"></i>
-        <p id="rxhint">Tap your key. Your message appears here.</p>
-        <div id="rx"></div>
-        <div id="pend"></div>
+        <div id="rxs">
+          <p id="rxhint">Tap your key. Your message appears here.</p>
+          <div id="rx"></div>
+          <div id="pend"></div>
+        </div>
       </div>
       <div class="acts"><button id="rxclr" class="btn dark" hidden>Clear</button></div>
       <button id="simkey" class="btn dark wide" hidden>Hold to tap, or hold Space</button>
@@ -567,7 +574,8 @@ function render(s){
   setT("taps",s.taps.length?s.taps.map(([k,ms])=>k==="p"?(ms>s.dash_ms?"▬":"●")+ms:"("+ms+")").join(" "):"No taps yet.");
   setT("pr",s.presses);
   const has=!!(s.rx||s.pending);
-  setT("rx",s.rx);setH("pend",pretty(s.pending));
+  const rs=$("rxs"),stick=rs.scrollHeight-rs.scrollTop-rs.clientHeight<60;
+  setT("rx",s.rx);setH("pend",pretty(s.pending));if(stick)rs.scrollTop=rs.scrollHeight;   // keep the newest text in view
   $("pend").dataset.c=s.hold>=3?"r":s.hold===2?"y":(s.pending||(s.rx&&!/\s$/.test(s.rx)))?"g":"n";
   $("rxhint").hidden=has;$("rxclr").hidden=!has;
   const sig=s.rx+"|"+s.pending;
@@ -664,6 +672,11 @@ function refSet(open){
   $("ref").classList.toggle("open",open);document.body.classList.toggle("refopen",open);
   $("refBtn").setAttribute("aria-expanded",open);
   if(open)$("refX").focus({preventScroll:true});else if(inside)$("refBtn").focus({preventScroll:true});
+  if(keyMode)setTimeout(()=>{          // with a key on screen: bring the text and the key above the card, newest text in view
+    const rs=$("rxs");rs.scrollTop=rs.scrollHeight;
+    const sc=document.querySelector("#p-mtt .screen");
+    if(open&&tab==="mtt"&&sc)scrollTo({top:Math.max(0,sc.getBoundingClientRect().top+scrollY-10),behavior:"smooth"});
+  },300);
 }
 $("refBtn").onclick=()=>refSet(!refOpen());
 $("refX").onclick=()=>refSet(false);
