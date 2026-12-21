@@ -118,6 +118,8 @@ css.textContent = `
 #rbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:0 16px 10px;padding:8px 12px;border-radius:6px;background:#0d0a07;border:1px solid #060403;color:var(--text);font-size:14px}
 #rbar b{font:700 17px/1 var(--mono);letter-spacing:.18em;color:var(--paper)} #rbar .sp{flex:1}
 #rbar .btn{padding:7px 12px;font-size:14px;margin:0}
+body.viewonly #simkey,body.viewonly #send,body.viewonly #stop,body.viewonly #clr,body.viewonly #rxclr{opacity:.45}
+body.viewonly #msg{caret-color:transparent}
 `;
 document.head.appendChild(css);
 
@@ -172,6 +174,46 @@ addEventListener("DOMContentLoaded", () => {
   } else offer();
 });
 
+/* ---------- who has the controls ----------
+   Once a friend is connected only one of the two pages can send, tap or change settings; the other follows along (same tab, same draft
+   message, the box's state is already shared). Either can press Take control. The host decides who has it, so a tie can't split them. */
+let ctl = "host", me = "host", lastDraft = null;
+const linked = () => me === "host" ? !!guest : !!(gconn && gconn.open);
+const mine = () => !linked() || ctl === me;
+const peerSend = o => { try { if (me === "host") { if (guestSend) guestSend(o); } else if (gconn && gconn.open) gconn.send(o); } catch (e) {} };
+function paintLock() {
+  const lock = !mine();
+  document.querySelectorAll(".tabs, .strip, #p-ttm, #p-mtt").forEach(el => { el.inert = lock; });
+  document.body.classList.toggle("viewonly", lock);
+  const b = $("rtake");
+  if (b) { b.disabled = mine(); b.textContent = mine() ? "You have control" : (me === "host" ? "Take control back" : "Take control"); }
+  if (lock && typeof simKey === "function" && simKey.d) simKey(false);   // a key held as control moves is let go
+}
+const sendDraft = () => {
+  if (!linked() || !mine()) return;
+  const v = $("msg").value;
+  if (v !== lastDraft) { lastDraft = v; peerSend({t: "draft", v}); }
+};
+function syncOut() { lastDraft = null; peerSend({t: "tab", v: typeof tab === "string" ? tab : "ttm"}); sendDraft(); }
+function setCtl(who) { ctl = who; paintLock(); if (who === "host") dropGuestKey(); }
+function takeControl() {
+  if (!linked() || mine()) return;
+  if (me === "host") { setCtl("host"); peerSend({t: "ctl", who: "host"}); syncOut(); }
+  else { ctl = "guest"; paintLock(); peerSend({t: "take"}); syncOut(); }          // the host confirms; its answer is the one that counts
+}
+bar.addEventListener("click", e => { if (e.target && e.target.id === "rtake") takeControl(); });
+TR.sync = {linked, mine, peerSend, sendDraft};            // for the hooks below, which sit outside this block
+function onPeer(m) {                                   // control, tab and draft messages from the other page
+  if (m.t === "take" && me === "host") { setCtl("guest"); peerSend({t: "ctl", who: "guest"}); }
+  else if (m.t === "ctl" && me === "guest" && (m.who === "host" || m.who === "guest")) setCtl(m.who);
+  else if (m.t === "tab" && !mine() && (m.v === "ttm" || m.v === "mtt") && typeof setTab === "function") setTab(m.v);
+  else if (m.t === "draft" && !mine() && typeof m.v === "string") {
+    const a = $("msg"), v = m.v.slice(0, 300);
+    lastDraft = v;
+    if (a.value !== v) { a.value = v; if (typeof updateInput === "function") updateInput(); }
+  }
+}
+
 /* ---------- host: the box on USB, shared by a code ---------- */
 let box = null, peer = null, guest = null, code = "", wantBox = false, guestSend = null;
 
@@ -203,7 +245,7 @@ async function connectBox(port) {
   box = b; wantBox = true;
   TR.cur = {
     api: (p, body) => box ? box.request(body === undefined ? "GET" : "POST", p, body) : Promise.reject(new Error("no box")),
-    key: d => { if (box) box.request("POST", "/rkey", {down: d}).catch(() => {}); },
+    key: d => { if (d && !mine()) return; if (box) box.request("POST", "/rkey", {down: d}).catch(() => {}); },
   };
   hostBar();
   box.request("GET", "/state").then(s => onS(s)).catch(() => {});
@@ -213,7 +255,8 @@ function hostBar() {
   if (!peer) { setBar('<span><i class="lamp ok"></i> Box connected</span><span class="sp"></span><button class="btn" id="rshare">Share with a friend</button>'); $("rshare").onclick = startShare; return; }
   const link = location.origin + location.pathname + "#" + code;
   setBar('<span>Code <b id="rc">' + (code || "\u2026") + '</b></span><span id="rst">' + (guest ? "Friend connected" : "Waiting for your friend\u2026") + '</span><span class="sp"></span>' +
-    '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
+    (guest ? '<button class="btn dark" id="rtake"></button>' : "") + '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
+  paintLock();
   $("rcopy").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $("rcopy").textContent = "Copied"; }, () => { prompt("Copy this link", link); }); };
   $("rstop").onclick = () => stopShare();
 }
@@ -223,6 +266,7 @@ function makeCode() {
 }
 function startShare() {
   if (peer) return;
+  me = "host"; ctl = "host";
   code = makeCode();
   const p = peer = new Peer(ID + code, PEER);
   p.on("open", hostBar);
@@ -261,19 +305,25 @@ function keyBox(d) {
   PQ.held = !!d;
   if (box) box.request("POST", "/rkey", {down: !!d}).catch(() => {});
 }
+function dropGuestKey() {                                // a friend's tap in flight when control moves back is dropped
+  PQ.timers.forEach(clearTimeout); PQ.timers.clear();
+  if (PQ.held) keyBox(false);
+}
 function acceptGuest(conn) {
-  guest = conn;
+  guest = conn; ctl = "host";
   const send = o => { try { conn.send(o); } catch (e) {} };
   conn.on("open", () => {
     hostBar();
     if (lastState) send({t: "s", d: lastState});
+    send({t: "ctl", who: "host"}); syncOut();
   });
   conn.on("data", m => {
     if (!m || typeof m !== "object") return;
-    if (m.t === "key") playKey(m);
+    if (m.t === "key") { if (ctl === "guest" || !m.d) playKey(m); }
     else if (m.t === "ping") send({t: "pong", at: m.at});
+    else if (m.t === "take" || m.t === "tab" || m.t === "draft") onPeer(m);
     else if (m.t === "req") {
-      const ok = ALLOWED[m.m + " " + m.p] && box;
+      const ok = ALLOWED[m.m + " " + m.p] && box && (m.m === "GET" || ctl === "guest");
       if (!ok) { send({t: "res", i: m.i, c: 403}); return; }
       box.request(m.m, m.p, m.b).then(b => { delete b.__a; send({t: "res", i: m.i, c: 200, b}); }, () => send({t: "res", i: m.i, c: 502}));
     }
@@ -284,9 +334,10 @@ function acceptGuest(conn) {
   hostBar();
 }
 function endGuest() {
-  guest = null; guestSend = null;
+  guest = null; guestSend = null; ctl = "host";
   PQ.timers.forEach(clearTimeout); PQ.timers.clear(); PQ.off = Infinity; PQ.lastT = 0;
   if (PQ.held) keyBox(false);                         // a friend who vanishes mid-tap doesn't leave the key down
+  paintLock();
 }
 /* ---------- guest: another browser on the end of a code ---------- */
 let gpeer = null, gconn = null, gcode = "", gwant = false, greq = new Map(), gn = 0, gping = 0, rtt = 0, gtimer = 0;
@@ -296,7 +347,7 @@ function joinCode(c) {
   if (!/^[A-Z0-9]{4,8}$/.test(c)) { msg("That doesn't look like a code."); return; }
   msg("Connecting\u2026");
   $("rjoin").disabled = true;
-  gcode = c; gwant = true;
+  gcode = c; gwant = true; me = "guest"; ctl = "host";
   gpeer = new Peer(PEER);
   gpeer.on("open", () => dial(true));
   gpeer.on("error", e => {
@@ -316,6 +367,7 @@ function dial(first) {
   c.on("open", () => {
     clearTimeout(guard);
     TR.cur = {api: gApi, key: gKey};
+    ctl = "host";
     ov.hidden = true; $("rjoin").disabled = false; msg("");
     gBar();
     gping = setInterval(() => c.send({t: "ping", at: now()}), 2000);
@@ -327,6 +379,7 @@ function dial(first) {
     if (m.t === "s") onS(m.d);
     else if (m.t === "e") onE(m.d);
     else if (m.t === "pong") { rtt = Math.round(now() - m.at); gBar(); }
+    else if (m.t === "ctl" || m.t === "tab" || m.t === "draft") onPeer(m);
     else if (m.t === "busy") { gwant = false; fail("Someone else is already connected to that box."); }
     else if (m.t === "res") {
       const p = greq.get(m.i);
@@ -340,13 +393,18 @@ function dial(first) {
     if (gconn !== c) return;
     TR.cur = null;
     greq.forEach(p => { clearTimeout(p.t); p.rej(new Error("closed")); }); greq.clear();
+    paintLock();
     if (gwant) { setBar('<span>Lost the connection. Trying again\u2026</span><span class="sp"></span><button class="btn dark" id="rleave">Leave</button>'); $("rleave").onclick = leave; clearTimeout(gtimer); gtimer = setTimeout(() => dial(false), 2500); }
   };
   c.on("close", lost); c.on("error", lost);
 }
 function gBar() {
-  setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span>' + (rtt ? rtt + " ms" : "") + '</span><span class="sp"></span><button class="btn dark" id="rleave">Leave</button>');
-  $("rleave").onclick = leave;
+  if (!$("rrtt")) {                                    // built once, so a tap on Take control never lands on a bar that is being redrawn
+    setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span id="rrtt"></span><span class="sp"></span><button class="btn dark" id="rtake"></button><button class="btn dark" id="rleave">Leave</button>');
+    $("rleave").onclick = leave;
+  }
+  $("rrtt").textContent = rtt ? rtt + " ms" : "";
+  paintLock();
 }
 function leave() {
   gwant = false; clearTimeout(gtimer); clearInterval(gping);
@@ -354,6 +412,7 @@ function leave() {
   try { gconn && gconn.close(); } catch (e) {}
   try { gpeer && gpeer.destroy(); } catch (e) {}
   gconn = gpeer = null; TR.cur = null; setBar("");
+  me = "host"; ctl = "host"; paintLock();
   show(); $("rjoin").disabled = false;
 }
 function gApi(path, body) {
@@ -392,6 +451,7 @@ function notes(seq) {                                 // the little tune the box
   });
 }
 function gKey(d) {
+  if (d && !mine()) return;                           // only the page with control can tap
   if (gKey.d === d) return;
   gKey.d = d;
   const st = lastState || {}, hot = st.hot > 0;
@@ -415,10 +475,18 @@ function gKey(d) {
 /* One extra tour step, only on the public site (the box's own page has no remote play: it is on Wi-Fi, not USB).
    The page's STEPS list exists once its script has run, so add the step when the document has loaded. */
 addEventListener("DOMContentLoaded", () => {
+  try {                                                 // the page's tab and draft message follow whoever has control
+    const st = window.setTab;
+    window.setTab = function (t) { const r = st.apply(this, arguments); const y = TR.sync; if (y.linked() && y.mine()) y.peerSend({t: "tab", v: t}); return r; };
+    const ui = window.updateInput;
+    window.updateInput = function () { const r = ui.apply(this, arguments); TR.sync.sendDraft(); return r; };
+    $("msg").addEventListener("input", () => TR.sync.sendDraft());
+  } catch (e) {}
   try {
     STEPS.splice(STEPS.length - 1, 0, ["Remote play",
       "<p>Plug the box into a computer by USB and open this site in Chrome or Edge. Press <b>Connect my box</b>, then <b>Share with a friend</b>.</p>" +
-      "<p>Send them the code or link and they can tap the key and use the app from their own browser, wherever they are.</p>"]);
+      "<p>Send them the code or link and they can tap the key and use the app from their own browser, wherever they are.</p>" +
+      "<p>Only one of you has control at a time. The other screen follows along, and <b>Take control</b> passes it over.</p>"]);
     if (hmode) helpDraw();                              // the first-visit tour is already open: refresh its step dots
   } catch (e) {}
 });
