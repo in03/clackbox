@@ -44,6 +44,8 @@ SOL_COOLDOWN_MS = 30000   # it can't be used again for this long, and the page s
 SOL_TRIM_MS = 0     # added to each solenoid pulse (can be negative) to cancel
                     # mechanical lag; the following gap is shortened to match
 DEBOUNCE_MS = 5
+RKEY_MIN_MS = 40         # a remote tap keeps the solenoid on until the key contact has been seen closed for this long, so
+RKEY_WAIT_MS = 300       # even a very short tap registers a dot; if the contact never comes it lets go after this long
 
 # ---- Reading the key (milliseconds). Also adjustable live on the web page. ---
 RX_DASH_MS = 350      # a press longer than this is a dash, shorter is a dot

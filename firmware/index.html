@@ -457,6 +457,8 @@ $("msg").addEventListener("keydown",e=>{
   if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing){e.preventDefault();send()}
 });
 $("rxclr").onclick=()=>api("/clear",{what:"all"}).then(render).catch(()=>{});
+let rxStick=true;      // follow the newest text only while the box is scrolled to its end: reading further back must stay put
+$("rxs").addEventListener("scroll",()=>{const r=$("rxs");rxStick=r.scrollHeight-r.scrollTop-r.clientHeight<8},{passive:true});
 
 /* ---------- settings ---------- */
 /* While a control is being used (and for a moment after) the box's older value must not
@@ -574,8 +576,10 @@ function render(s){
   setT("taps",s.taps.length?s.taps.map(([k,ms])=>k==="p"?(ms>s.dash_ms?"▬":"●")+ms:"("+ms+")").join(" "):"No taps yet.");
   setT("pr",s.presses);
   const has=!!(s.rx||s.pending);
-  const rs=$("rxs"),stick=rs.scrollHeight-rs.scrollTop-rs.clientHeight<60;
-  setT("rx",s.rx);setH("pend",pretty(s.pending));if(stick)rs.scrollTop=rs.scrollHeight;   // keep the newest text in view
+  const rs=$("rxs");
+  setT("rx",s.rx);setH("pend",pretty(s.pending));
+  if(rs.scrollHeight<=rs.clientHeight+1)rxStick=true;      // nothing to scroll yet: start following again
+  if(rxStick)rs.scrollTop=rs.scrollHeight;               // follow the newest text, unless you've scrolled up to read
   $("pend").dataset.c=s.hold>=3?"r":s.hold===2?"y":(s.pending||(s.rx&&!/\s$/.test(s.rx)))?"g":"n";
   $("rxhint").hidden=has;$("rxclr").hidden=!has;
   const sig=s.rx+"|"+s.pending;
@@ -667,24 +671,26 @@ const GROUPS=[["Letters",/[A-Z]/,""],["Numbers",/[0-9]/,"c3"],["Punctuation",/[^
 $("refbody").innerHTML=GROUPS.map(([t,re,w])=>"<h3>"+t+"</h3><div class=\"abc "+w+"\">"+
   Object.keys(M).filter(c=>re.test(c)).sort((a,b)=>(a<b?-1:1)).map(c=>"<span><b>"+esc(c)+"</b>"+pretty(M[c])+"</span>").join("")+"</div>").join("");
 const refOpen=()=>$("ref").classList.contains("open");
-function refSet(open){
+function refSet(open,kb){
   const inside=$("ref").contains(document.activeElement);
   $("ref").classList.toggle("open",open);document.body.classList.toggle("refopen",open);
   $("refBtn").setAttribute("aria-expanded",open);
-  if(open)$("refX").focus({preventScroll:true});else if(inside)$("refBtn").focus({preventScroll:true});
+  if(open){if(kb)$("refX").focus({preventScroll:true})}      // only a keyboard user is moved into the card: a mouse or touch user keeps typing where they were
+  else if(inside)$("refBtn").focus({preventScroll:true});
   if(keyMode)setTimeout(()=>{          // with a key on screen: bring the text and the key above the card, newest text in view
     const rs=$("rxs");rs.scrollTop=rs.scrollHeight;
     const sc=document.querySelector("#p-mtt .screen");
     if(open&&tab==="mtt"&&sc)scrollTo({top:Math.max(0,sc.getBoundingClientRect().top+scrollY-10),behavior:"smooth"});
   },300);
 }
-$("refBtn").onclick=()=>refSet(!refOpen());
+$("refBtn").onclick=e=>refSet(!refOpen(),e.detail===0);
 $("refX").onclick=()=>refSet(false);
+["refBtn","refX"].forEach(id=>$(id).addEventListener("mousedown",e=>e.preventDefault()));   // a click mustn't take focus from the message box: the next Space would then press this button
 
 /* ---------- simulator (PC only) ---------- */
 function simKey(down){
   if(simKey.d===down)return;simKey.d=down;
-  document.body.classList.toggle("holding",!!down);if(down){try{getSelection().removeAllRanges()}catch(e){}}   // a long press must not select text or open a menu
+  document.body.classList.toggle("holding",!!down);if(down){try{getSelection().removeAllRanges()}catch(e){}rxStick=true;$("rxs").scrollTop=$("rxs").scrollHeight}   // a long press must not select text or open a menu
   if(window.TR&&TR.key)return TR.key(down);
   api(simMode?"/sim/key":"/rkey",{down}).catch(()=>{});
 }
@@ -699,9 +705,12 @@ sk.addEventListener("touchcancel",()=>simKey(false));
 addEventListener("blur",()=>simKey(false));
 document.addEventListener("visibilitychange",()=>{if(document.hidden)simKey(false)});
 addEventListener("keydown",e=>{
-  if(e.code==="Space"&&!e.repeat&&keyMode&&tab==="mtt"&&!hmode&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();simKey(true)}
+  if(e.code==="Space"&&keyMode&&tab==="mtt"&&!hmode&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){
+    e.preventDefault();                                   // also on key repeat, or a held Space scrolls the page
+    if(!e.repeat){simKey.sp=true;simKey(true)}
+  }
 });
-addEventListener("keyup",e=>{if(e.code==="Space")simKey(false)});
+addEventListener("keyup",e=>{if(e.code==="Space"){if(simKey.sp){e.preventDefault();simKey.sp=false}simKey(false)}});   // preventing the release too: some browsers press a focused button on it
 let muted=false,ac=null,osc=null,gain=null,es=null,gbufs=[],gsrc=null,ggain=null,gstage=0,gstart=0,gloops=[];
 let gtried=false,goatOk=false;
 async function goatLoad(){                          // the clip and its three pitch versions

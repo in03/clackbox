@@ -117,6 +117,8 @@ class MorseApp:
         self.key_down = False       # debounced key state, so housekeeping can wait for quiet moments
         self.hold = 0               # 0 dot, 1 dash, 2 backspace, 3 delete-word: how far the held key has got
         self.rkey = False           # the remote key (serial link only) is holding the solenoid down
+        self._rk_hold = False       # the remote key was let go before the key contact was seen: the solenoid stays on until it is
+        self._edge_at = 0           # when the debounced key contact last changed
         self._remote = False        # the key contact is closing because of the remote key: count it as a person tapping
         self._rk_off = 0
         self.sol_since = None       # when the solenoid went on, for the overheat limit
@@ -149,7 +151,7 @@ class MorseApp:
             last = now
             if self.sol_since is not None and self.clock - self.sol_since >= config.SOL_MAX_ON_MS:
                 self._overheat()
-            if self._remote and not self.rkey and not stable and self.clock - self._rk_off > 250:
+            if self._remote and not self.rkey and not self._rk_hold and not stable and self.clock - self._rk_off > 250:
                 self._remote = False
             raw = hw.key_pressed()
             if raw != cand:
@@ -158,9 +160,15 @@ class MorseApp:
             if cand != stable and self.clock - cand_since >= config.DEBOUNCE_MS:
                 stable = cand
                 self.key_down = stable
+                self._edge_at = self.clock
                 if not (self.tx_busy and config.TX_BEEP_DIRECT):
                     hw.tone(stable)         # beep follows the key contact
                 self._on_edge(stable)
+            if self._rk_hold and (self.sol_since is None or (stable and self.clock - self._edge_at >= config.RKEY_MIN_MS)
+                                  or self.clock - self.sol_since >= config.RKEY_WAIT_MS):
+                self._rk_hold = False       # the tap has been seen (or the contact never came): now let go
+                self._rk_off = self.clock
+                self._sol(False)
             if stable and dec.down_at is not None:
                 held = self.clock - dec.down_at
                 stage = (3 if held >= dec.clear_word_ms else 2 if held >= dec.clear_letter_ms
@@ -191,8 +199,8 @@ class MorseApp:
         self.hw.solenoid(False)
         self.sol_since = None
         self.hot_until = self.clock + config.SOL_COOLDOWN_MS
-        if self.rkey:
-            self.rkey = False
+        if self.rkey or self._rk_hold:
+            self.rkey = self._rk_hold = False
             self._rk_off = self.clock
         self.queue = []
         self._cancel = True
@@ -206,10 +214,14 @@ class MorseApp:
             self._remote = True
             if self._sol(True):
                 self.rkey = True
+                self._rk_hold = False       # a quick second tap carries on from a release that was being held back
         elif self.rkey:
             self.rkey = False
             self._rk_off = self.clock
-            self._sol(False)
+            if self.key_down and self.clock - self._edge_at >= config.RKEY_MIN_MS:
+                self._sol(False)
+            else:                           # a tap shorter than the key takes to close would move the solenoid and register nothing:
+                self._rk_hold = True        # keep it on until the contact is seen (or RKEY_WAIT_MS passes), then the key loop lets go
 
     def is_idle(self):
         """Nothing is beeping, tapping or being keyed: a safe moment for memory cleanup."""
@@ -245,7 +257,7 @@ class MorseApp:
             if not self.queue:
                 await sleep_ms(10)
                 continue
-            if self.rkey or self.clock < self.hot_until:
+            if self.rkey or self._rk_hold or self.clock < self.hot_until:
                 if self.clock < self.hot_until:
                     self.queue = []
                 await sleep_ms(10)

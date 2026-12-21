@@ -1272,6 +1272,69 @@ async def link_checks():
     print("link ok")
 
 
+async def short_taps():
+    """A remote tap shorter than the key takes to close must still register: the solenoid stays on until the contact is seen."""
+    import time
+    import config
+
+    class SlowKey(SimHW):                       # the contact only closes 25 ms after the solenoid comes on, as a real key does
+        t_on = 0.0
+
+        def solenoid(self, on):
+            if on and not self.sol_on:
+                self.t_on = time.monotonic()
+            super().solenoid(on)
+
+        def key_pressed(self):
+            return self.virtual or (self.sol_on and not self.no_contact and time.monotonic() - self.t_on >= 0.025)
+
+    hw = SlowKey(verbose=False)
+    app = MorseApp(hw, "x")
+    app.start()
+    await asyncio.sleep(0.1)
+
+    async def tap(ms, gap=0.15):
+        app._rkey(True)
+        await asyncio.sleep(ms / 1000)
+        app._rkey(False)
+        await asyncio.sleep(gap)
+
+    await tap(3, 0.4)                                       # far shorter than the contact needs
+    assert app.dec.cur == "." and not hw.sol_on and not app.rkey and not app._rk_hold, (app.dec.cur, hw.sol_on)
+    await tap(3)
+    await tap(3)
+    assert app.dec.cur == "...", app.dec.cur                # three quick taps, three dots
+    await tap(450, 0.3)
+    assert app.dec.cur == "...-" and not hw.sol_on, app.dec.cur       # a long press is left alone
+    t0 = time.monotonic()
+    await tap(80, 0.1)
+    assert app.dec.cur == "...-." and not hw.sol_on
+    held = [t for t, k, on in hw.log if k == "sol"]
+    assert 0.06 < held[-1] - held[-2] < 0.14, held[-2:]     # about as long as asked: nothing stretched an ordinary tap
+    app.dec.clear_all()
+
+    hw.no_contact = True                                    # a key that never closes: let go after RKEY_WAIT_MS, not never
+    app._rkey(True)
+    await asyncio.sleep(0.003)
+    app._rkey(False)
+    await asyncio.sleep(0.1)
+    assert hw.sol_on and app._rk_hold
+    await asyncio.sleep(config.RKEY_WAIT_MS / 1000 + 0.15)
+    assert not hw.sol_on and not app._rk_hold and app.dec.cur == ""
+    hw.no_contact = False
+
+    app._rkey(True)                                         # a second tap while a release is held back carries on, and ends cleanly
+    await asyncio.sleep(0.003)
+    app._rkey(False)
+    await asyncio.sleep(0.01)
+    app._rkey(True)
+    await asyncio.sleep(0.003)
+    app._rkey(False)
+    await asyncio.sleep(0.4)
+    assert not hw.sol_on and not app.rkey and not app._rk_hold and app.dec.cur in (".", ".."), app.dec.cur
+    print("short taps ok")
+
+
 if __name__ == "__main__":
     test_encode()
     test_roundtrip()
@@ -1289,4 +1352,5 @@ if __name__ == "__main__":
     asyncio.run(hints_and_goat())
     asyncio.run(guard_checks())
     asyncio.run(link_checks())
+    asyncio.run(short_taps())
     print("ALL OK")

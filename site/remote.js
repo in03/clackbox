@@ -242,10 +242,10 @@ async function connectBox(port) {
     if (wantBox) { setBar('<span>Box unplugged. Plug it back in\u2026</span><span class="sp"></span><button class="btn dark" id="rre">Connect again</button>'); $("rre").onclick = () => { show(); }; }
   };
   await b.open(port);
-  box = b; wantBox = true;
+  box = b; wantBox = true; RK.q.length = 0; RK.down = false;
   TR.cur = {
     api: (p, body) => box ? box.request(body === undefined ? "GET" : "POST", p, body) : Promise.reject(new Error("no box")),
-    key: d => { if (d && !mine()) return; if (box) box.request("POST", "/rkey", {down: d}).catch(() => {}); },
+    key: d => { if (d && !mine()) return; rkey(d); },
   };
   hostBar();
   box.request("GET", "/state").then(s => onS(s)).catch(() => {});
@@ -303,7 +303,23 @@ function playKey(m) {
 }
 function keyBox(d) {
   PQ.held = !!d;
-  if (box) box.request("POST", "/rkey", {down: !!d}).catch(() => {});
+  rkey(!!d);
+}
+/* The solenoid has to stay on long enough for the key's contact to close and be seen, or a quick tap moves it and says nothing.
+   So every tap lasts at least MINTAP and two taps are kept TAPGAP apart; the requests wait in a line and go out in order. Longer taps go through untouched. */
+const MINTAP = 70, TAPGAP = 30;
+const RK = {down: false, at: 0, up: -1e9, q: [], t: 0};
+function rkey(d) { RK.q.push(!!d); rkPump(); }
+function rkPump() {
+  clearTimeout(RK.t);
+  while (RK.q.length) {
+    const d = RK.q[0], t = performance.now();
+    if (d === RK.down) { RK.q.shift(); continue; }                         // the box is already so
+    const at = d ? RK.up + TAPGAP : RK.at + MINTAP;
+    if (t < at) { RK.t = setTimeout(rkPump, at - t); return; }
+    RK.q.shift(); RK.down = d; RK[d ? "at" : "up"] = t;
+    if (box) box.request("POST", "/rkey", {down: d}).catch(() => {});
+  }
 }
 function dropGuestKey() {                                // a friend's tap in flight when control moves back is dropped
   PQ.timers.forEach(clearTimeout); PQ.timers.clear();
