@@ -121,6 +121,12 @@ css.textContent = `
 #rbar .who{display:inline-flex;align-items:center;gap:8px;padding:5px 11px;border-radius:14px;font-weight:600;background:#1b1611;border:1px solid #3a2e1f;white-space:nowrap}
 #rbar .who.me{color:#c9f0b8;border-color:#2f6a1d} #rbar .who.them{color:#ffd58a;border-color:#a65f00}
 #rbar .btn.dim{opacity:.5;box-shadow:none}
+#rbar{gap:10px;padding:10px 12px}
+#rbar .g{display:flex;flex:1 0 100%;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0}
+#rbar .g.c .who,#rbar .g.c .btn{flex:1 1 0;min-width:0;justify-content:center;text-align:center;padding-top:9px;padding-bottom:9px}
+#rbar .g.a .btn{flex:1 1 0;min-width:0;padding-top:9px;padding-bottom:9px}
+@media(max-width:560px){#rbar{margin:0 10px 10px}}
+@media(max-width:360px){#rbar{font-size:13px}#rbar b{font-size:15px;letter-spacing:.1em}#rbar .who{padding:5px 8px;gap:6px}#rbar .btn{font-size:13px}#rrtt{display:none}}
 body.viewonly #simkey,body.viewonly #send,body.viewonly #stop,body.viewonly #clr,body.viewonly #rxclr{opacity:.45}
 body.viewonly #msg{caret-color:transparent}
 `;
@@ -258,8 +264,9 @@ function hostBar() {
   if (!box) return;
   if (!peer) { setBar('<span><i class="lamp ok"></i> Box connected</span><span class="sp"></span><button class="btn" id="rshare">Share with a friend</button>'); $("rshare").onclick = startShare; return; }
   const link = location.origin + location.pathname + "#" + code;
-  setBar('<span>Code <b id="rc">' + (code || "\u2026") + '</b></span><span id="rst">' + (guest ? "Friend connected" : "Waiting for your friend\u2026") + '</span><span class="sp"></span>' +
-    (guest ? '<span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button>' : "") + '<button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button>");
+  setBar('<div class="g i"><span>Code <b id="rc">' + (code || "\u2026") + '</b></span><span id="rst">' + (guest ? "Friend connected" : "Waiting for your friend\u2026") + '</span><span class="sp"></span></div>' +
+    (guest ? '<div class="g c"><span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button></div>' : "") +
+    '<div class="g a"><button class="btn dark" id="rcopy">Copy link</button><button class="btn dark" id="rstop">' + (guest ? "Disconnect" : "Stop sharing") + "</button></div>");
   paintLock();
   $("rcopy").onclick = () => { (navigator.clipboard ? navigator.clipboard.writeText(link) : Promise.reject()).then(() => { $("rcopy").textContent = "Copied"; }, () => { prompt("Copy this link", link); }); };
   $("rstop").onclick = () => stopShare();
@@ -420,7 +427,7 @@ function dial(first) {
 }
 function gBar() {
   if (!$("rrtt")) {                                    // built once, so a tap on Take control never lands on a bar that is being redrawn
-    setBar('<span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span id="rrtt"></span><span class="sp"></span><span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button><button class="btn dark" id="rleave">Leave</button>');
+    setBar('<div class="g i"><span><i class="lamp ok"></i> Connected to <b>' + gcode + '</b></span><span id="rrtt"></span><span class="sp"></span><button class="btn dark" id="rleave">Leave</button></div><div class="g c"><span class="who" id="rwho" role="status"></span><button class="btn dark" id="rtake"></button></div>');
     $("rleave").onclick = leave;
   }
   $("rrtt").textContent = rtt ? rtt + " ms" : "";
