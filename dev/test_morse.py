@@ -1016,6 +1016,13 @@ def scale_checks():
     opts = re.findall(r'<option value="([a-z_]+)">([^<]+)</option>', html[html.index('id="scale"'):])
     assert opts[:len(scales.SCALES)] == [(n, l) for n, l, *_ in scales.SCALES], opts
 
+    # the public site's copy of the pitch steps (the friend hears them on their own page) matches scales.py
+    rj = open(os.path.join(HERE, "..", "site", "remote.js")).read()
+    m = re.search(r"const CENTS = \{(.*?)\};", rj)
+    got = {k: [int(x) for x in v.split(",")] for k, v in re.findall(r"(\w+): \[([-\d, ]+)\]", m.group(1))}
+    assert got == {n: [d, b, w] for n, _l, d, b, w in scales.SCALES}, got
+    assert "const ROOT = %d;" % config.TONE_HZ in rj
+
     # choosing one: validated, applied, saved and restored, reset puts the default back
     d = tempfile.mkdtemp()
     path = os.path.join(d, "settings.json")

@@ -366,23 +366,48 @@ function gApi(path, body) {
   });
 }
 let ac = null, osc = null, gain = null;
-function side(on) {                                   // the tap you hear yourself, straight away
+/* the pitch steps the box plays while its key is held, copied from firmware/scales.py (cents from the dot note); dev/test_morse.py checks they match */
+const CENTS = {lydian_dominant: [-200, 1000, 1400], altered: [-200, 600, 1000], whole_tone: [-200, 800, 1000], hirajoshi: [-400, 700, 1200], pentatonic: [-300, 700, 1200], double_harmonic: [-400, 800, 1100]};
+const ROOT = 650;
+const cueHz = i => i ? ROOT * 2 ** (((lastState && CENTS[lastState.scale]) || CENTS.lydian_dominant)[i - 1] / 1200) : ROOT;
+let cueT = [];
+function side(on, hz) {                               // the tap you hear yourself, straight away
   try {
     if (!ac) {
       ac = new (window.AudioContext || window.webkitAudioContext)();
       gain = ac.createGain(); gain.gain.value = 0;
-      osc = ac.createOscillator(); osc.frequency.value = 650; osc.connect(gain); gain.connect(ac.destination); osc.start();
+      osc = ac.createOscillator(); osc.frequency.value = ROOT; osc.connect(gain); gain.connect(ac.destination); osc.start();
     }
     ac.resume();
+    if (hz) osc.frequency.setTargetAtTime(hz, ac.currentTime, .003);
     const v = on ? .5 * ((typeof vol === "number" ? vol : 70) / 100) ** 2 : 0;
     gain.gain.setTargetAtTime(v, ac.currentTime, .004);
   } catch (e) {}
 }
+function notes(seq) {                                 // the little tune the box plays when a hold clears a letter or a word
+  let t = 0;
+  seq.forEach(([hz, ms]) => {
+    cueT.push(setTimeout(() => side(true, hz), t)); t += ms;
+    cueT.push(setTimeout(() => side(false), t)); t += 40;
+  });
+}
 function gKey(d) {
   if (gKey.d === d) return;
   gKey.d = d;
-  const hot = lastState && lastState.hot > 0;
-  side(d && !hot);
+  const st = lastState || {}, hot = st.hot > 0;
+  cueT.forEach(clearTimeout); cueT = [];
+  if (d) {
+    gKey.t0 = performance.now();
+    side(!hot, ROOT);
+    if (!hot && st.hints) [[st.dash_ms, 1], [st.clear_letter_ms, 2], [st.clear_word_ms, 3]].forEach(([ms, i]) => {
+      if (ms) cueT.push(setTimeout(() => { if (gKey.d) side(true, cueHz(i)); }, ms + 1));   // pitch steps at the same holds as the box's
+    });
+  } else {
+    side(false);
+    const held = performance.now() - (gKey.t0 || 0);
+    if (!hot && st.clear_word_ms && held >= st.clear_word_ms) notes([[cueHz(3), 70], [cueHz(2), 70], [ROOT, 160]]);
+    else if (!hot && st.clear_letter_ms && held >= st.clear_letter_ms) notes([[cueHz(2), 70], [ROOT, 120]]);
+  }
   if (gconn && gconn.open) gconn.send({t: "key", d: d ? 1 : 0, at: now()});
 }
 })();

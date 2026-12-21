@@ -689,9 +689,15 @@ function simKey(down){
   api(simMode?"/sim/key":"/rkey",{down}).catch(()=>{});
 }
 const sk=$("simkey");
-sk.addEventListener("pointerdown",e=>{e.preventDefault();sk.setPointerCapture(e.pointerId);simKey(true)});
+sk.addEventListener("pointerdown",e=>{e.preventDefault();try{sk.setPointerCapture(e.pointerId)}catch(x){}simKey(true)});
 ["contextmenu","selectstart","dragstart"].forEach(n=>addEventListener(n,e=>{if(simKey.d||e.target===sk||sk.contains(e.target))e.preventDefault()}));
-["pointerup","pointercancel","lostpointercapture"].forEach(n=>sk.addEventListener(n,()=>simKey(false)));
+["pointerup","pointercancel","lostpointercapture"].forEach(n=>sk.addEventListener(n,e=>{if(e.pointerType!=="touch")simKey(false)}));   // a finger is let go by touchend below: iOS cancels the pointer when it wants a long-press menu
+sk.addEventListener("touchstart",e=>{e.preventDefault();simKey(true)},{passive:false});   // this, not CSS, is what stops iOS's long-press menu
+sk.addEventListener("touchmove",e=>e.preventDefault(),{passive:false});
+sk.addEventListener("touchend",e=>{e.preventDefault();if(!e.targetTouches.length)simKey(false)},{passive:false});
+sk.addEventListener("touchcancel",()=>simKey(false));
+addEventListener("blur",()=>simKey(false));
+document.addEventListener("visibilitychange",()=>{if(document.hidden)simKey(false)});
 addEventListener("keydown",e=>{
   if(e.code==="Space"&&!e.repeat&&keyMode&&tab==="mtt"&&!hmode&&!/TEXTAREA|INPUT/.test(document.activeElement.tagName)){e.preventDefault();simKey(true)}
 });
