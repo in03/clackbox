@@ -1,4 +1,4 @@
-# Standalone I2S amp test, no Morse Pi code involved.
+# Standalone I2S amp test, no Clackbox code involved.
 #
 #   1. Set the three GPIO numbers below to where the amp is wired.
 #   2. From the project folder:   mpremote run tools/i2s_test.py

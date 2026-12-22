@@ -1,4 +1,4 @@
-"""MorsePi core: key listener + decoder, text-to-Morse sender, tiny JSON API.
+"""Clackbox core: key listener + decoder, text-to-Morse sender, tiny JSON API.
 
 Hardware-agnostic. `hw` is anything with:
     key_pressed() -> bool        key contact closed?

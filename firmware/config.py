@@ -1,4 +1,4 @@
-# MorsePi settings. Edit this file rather than the code.
+# Clackbox settings. Edit this file rather than the code.
 
 # ---- Pins (GP numbers) ------------------------------------------------------
 KEY_PIN = 0         # GP0 = physical pin 1. Key contact wired between this pin and GND (physical pin 3), internal pull-up. Moved from GP15 on 18 Dec

@@ -75,7 +75,7 @@ async def main():
     hw = PicoHW()
     app = MorseApp(hw, settings_path="settings.json")
     ip = start_wifi()
-    print("MorsePi ready: http://%s:%d" % (ip, config.PORT))
+    print("Clackbox ready: http://%s:%d" % (ip, config.PORT))
     app.start()
     try:
         import link

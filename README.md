@@ -1,4 +1,4 @@
-# Morse Pi
+# Clackbox
 
 Pico W + vintage key + solenoid in a wooden box. Type text on a web page and the box taps it out
 on the key (and beeps); tap the key and the text appears on the page.

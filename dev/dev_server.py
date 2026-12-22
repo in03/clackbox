@@ -1,4 +1,4 @@
-"""Run the whole Morse Pi app on your PC, no Pico needed.
+"""Run the whole Clackbox app on your PC, no Pico needed.
 
     uv run dev/dev_server.py        then open http://127.0.0.1:8080
 
@@ -123,7 +123,7 @@ async def main(port=8080):
     import link
     link.start(app, app.serial)
     srv = await server.serve(app, "127.0.0.1", port)
-    print("Morse Pi simulator: http://127.0.0.1:%d   (Ctrl+C to stop)" % port)
+    print("Clackbox simulator: http://127.0.0.1:%d   (Ctrl+C to stop)" % port)
     async with srv:
         await srv.serve_forever()
 

@@ -866,7 +866,7 @@ async def integration():
 
     # --- web API basics
     st, ct, body = app.handle("GET", "/", b"")
-    assert st.startswith("200") and b"Morse Pi" in body
+    assert st.startswith("200") and b"Clackbox" in body
     st, ct, body = app.handle("GET", "/state", b"")
     assert json.loads(body)["sim"] is True
     # --- volume setting: applied to the hardware, clamped, junk ignored

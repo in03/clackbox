@@ -1,7 +1,7 @@
 [project]
 name = "morsepi"
 version = "0.1.0"
-description = "Morse Pi: PC simulator and tests for the Pico W firmware"
+description = "Clackbox: PC simulator and tests for the Pico W firmware"
 readme = "README.md"
 requires-python = ">=3.9"
 dependencies = []          # standard library only

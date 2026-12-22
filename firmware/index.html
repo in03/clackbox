@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta name="theme-color" content="#17130f">
-<title>Morse Pi</title>
+<title>Clackbox</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%23b8872f'/%3E%3Ccircle cx='9' cy='16' r='2.6' fill='%2317130f'/%3E%3Crect x='14' y='13.5' width='10' height='5' rx='2.5' fill='%2317130f'/%3E%3C/svg%3E">
 <style>
 /* Barlow (OFL) is only used where the phone has no DIN-style font of its own, e.g. Android */
@@ -231,7 +231,7 @@ body.refopen{padding-bottom:calc(min(46vh,420px) + 12px)}
 <div class="chassis">
   <header>
     <span id="conn" class="lamp" title="Connection to the box"></span>
-    <h1>Morse Pi</h1>
+    <h1>Clackbox</h1>
     <button id="refBtn" class="knob" aria-label="Morse alphabet" aria-controls="ref" aria-expanded="false" title="Morse alphabet"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="currentColor"><circle cx="5" cy="12" r="2.7"/><rect x="10" y="9.5" width="11" height="5" rx="2.5"/></svg></button>
     <button id="helpBtn" class="knob" aria-label="Instructions" aria-haspopup="dialog">?</button>
   </header>
@@ -609,7 +609,7 @@ async function poll(){
 /* ---------- help and first-visit tour ---------- */
 const STEPS=[                                      // [title, body, id of the button to point at]
  ["Welcome",
-  "<p>MorsePi is an interactive Morse trainer. It allows encoding and decoding morse code with a real morse key.</p>"],
+  "<p>Clackbox is an interactive Morse trainer. It allows encoding and decoding morse code with a real morse key.</p>"],
  ["Two modes",
   "<p><b>Text to Morse:</b> type a message and the box taps it out on its key, with a beep for every dot and dash.</p><p><b>Morse to text:</b> tap the key yourself and your message appears on the screen.</p>"],
  ["Text to Morse",

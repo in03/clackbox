@@ -1,4 +1,4 @@
-/* Morse Pi remote: lets the page drive a box over USB (Web Serial) and share it with a friend's browser (WebRTC).
+/* Clackbox remote: lets the page drive a box over USB (Web Serial) and share it with a friend's browser (WebRTC).
    Loaded only on the public site, before the page's own script (dev/build_site.py puts it there).
 
    The page asks window.TR for three things: api(path, body), live(onState, onTap) and key(down).
@@ -43,7 +43,7 @@ class SerialBox {
       this.write({hello: 1});
       await new Promise(r => setTimeout(r, 300));
     }
-    if (!this.up) { await this.close(); throw new Error("The box didn't answer. Is it plugged in and running the Morse Pi software? Unplug it, plug it back in and try again."); }
+    if (!this.up) { await this.close(); throw new Error("The box didn't answer. Is it plugged in and running the Clackbox software? Unplug it, plug it back in and try again."); }
     this.pinger = setInterval(() => this.write({ping: 1}), 2000);
   }
   write(obj) { return this.writer.write(this.enc.encode(ascii(JSON.stringify(obj)) + "\n")).catch(() => {}); }
