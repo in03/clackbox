@@ -40,7 +40,7 @@ prints each one. Use the "Practice key" button (or hold Space) to test decoding 
 | GP13 | speaker / analog amp input | `AUDIO = "pwm"`. For an I2S amp board use the I2S pins instead, see "Speaker" below |
 | GND | speaker GND, key | |
 
-4. Join the wifi **MorsePi** (password `morsecode`) and open **http://192.168.4.1**.
+4. Join the wifi **Clackbox** (password `morsecode`) and open **http://192.168.4.1**.
 5. Send some text: the speaker beeps (and the onboard LED flashes) in Morse, straight from the sender, so no
    key, solenoid or jumper is needed (`TX_BEEP_DIRECT = True`).
    With the GP16-GP0 jumper fitted, the "key closures detected" counter also rises as the box sends, which
@@ -50,7 +50,7 @@ prints each one. Use the "Practice key" button (or hold Space) to test decoding 
    two- or three-note chirp that comes back down to the home note.
 
 If your home wifi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID`/`STA_PASSWORD` in `config.py`
-(it falls back to the MorsePi network if it can't connect).
+(it falls back to the Clackbox network if it can't connect).
 
 ## 3. Final wiring (when the parts arrive)
 

@@ -80,11 +80,11 @@ CLEAR_WORD_MS = 3000     # hold this long, then release: delete the last word
 # "sta" = join your home wifi (falls back to "ap" if it can't connect).
 WIFI_MODE = "ap"
 WIFI_COUNTRY = "AU"         # radio rules for where the box lives; "" leaves the cautious worldwide default
-AP_SSID = "MorsePi"
+AP_SSID = "Clackbox"
 AP_PASSWORD = "morsecode"   # at least 8 characters
 STA_SSID = ""
 STA_PASSWORD = ""
-HOSTNAME = "morsepi"        # STA mode: http://morsepi.local on most networks
+HOSTNAME = "clackbox"       # STA mode: http://clackbox.local on most networks
 PORT = 80
 
 # ---- Self-protection (guard.py) ----------------------------------------------
