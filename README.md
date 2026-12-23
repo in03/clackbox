@@ -11,6 +11,7 @@
   <img alt="Raspberry Pi Pico W" src="https://img.shields.io/badge/hardware-Pico%20W-c51a4a">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-2f855a">
   <img alt="Works offline" src="https://img.shields.io/badge/works-offline-b7791f">
+  <a href="LICENSE"><img alt="MIT licence" src="https://img.shields.io/badge/licence-MIT-718096"></a>
 </p>
 
 <p align="center">
@@ -107,6 +108,21 @@ Then join the Wi-Fi **Clackbox** (password `morsecode`) and open **http://192.16
 
 The [build guide](docs/build.md) has the parts list, full wiring, a no-parts bench test and troubleshooting.
 
+## The box
+
+The case is 3D printed (98 × 175 × 49.5 mm) and modelled in OpenSCAD. Getting a vintage key to sit on a lid
+with a solenoid that can really move it took **about 35 revisions in three weeks**. Along the way: layer shifts on the
+lid, nut traps that were too tight or fell out, a solenoid linkage that bound, and a plunger that hit the wall
+because its stud end moves *out* when it fires.
+
+<p align="center">
+  <a href="https://clackbox.trevatt.co/box/f1b"><img src="docs/box-f1b.png" alt="The F1b box design, assembled and exploded" width="100%"></a>
+  <br><sub><b>F1b</b>, assembled and exploded. <a href="https://clackbox.trevatt.co/box/f1b">Open the interactive 3D model</a>
+  · <a href="https://clackbox.trevatt.co/box/">compare six other versions</a></sub>
+</p>
+
+[Designing the box](docs/box-design.md) has the family tree, the variants side by side and a list of what went wrong.
+
 ## Play with a friend
 
 Plug the box into a computer by USB, open **[clackbox.trevatt.co](https://clackbox.trevatt.co)** in Chrome or
@@ -132,13 +148,14 @@ be changed live from the page, and the box remembers your choices. Details are i
 | [Remote play](docs/remote-play.md) | Sharing your box over the internet, limits, running your own copy of the site |
 | [Goat mode](docs/goat-mode.md) | Turning your own audio clip into a beep |
 | [How it works inside](docs/internals.md) | Live updates, self-protection, the tests |
+| [Designing the box](docs/box-design.md) | The printed case: 35 revisions, seven 3D models to explore, what went wrong |
 
 ## Project layout
 
 ```
 firmware/   everything that goes on the Pico W (MicroPython and the web page)
 dev/        PC-only: simulator, site builder and tests
-site/       the public remote-play site (the box's page plus remote.js)
+site/       the public site: remote play (the box's page plus remote.js) and the 3D box models in site/box/
 tools/      helper scripts (goat sound maker, I2S test)
 docs/       guides and images
 ```
@@ -156,6 +173,10 @@ It is a good way to get a feel for it: the rhythm, the sound, the tap. It does n
 
 **Why is it called Clackbox?**
 Listen to it.
+
+## Licence
+
+[MIT](LICENSE). Use it, change it and share it, as long as the licence notice stays with it.
 
 ## Credits
 

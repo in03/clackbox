@@ -3,6 +3,7 @@
     python dev/build_site.py        ->  site/dist/   (upload that folder to any static host, e.g. Vercel)
 
 It is the box's own page, byte for byte, with two script tags added: PeerJS (vendored in site/) and site/remote.js.
+The 3D models of the printed case in site/box/ are copied alongside, to /box/.
 """
 import os
 import shutil
@@ -24,6 +25,9 @@ def build():
         f.write(html)
     for name in ("remote.js", "peerjs.min.js", "vercel.json"):
         shutil.copy(os.path.join(SITE, name), os.path.join(DIST, name))
+    box = os.path.join(SITE, "box")  # the 3D models of the printed case, served at /box/
+    if os.path.isdir(box):
+        shutil.copytree(box, os.path.join(DIST, "box"), dirs_exist_ok=True)
     return DIST
 
 

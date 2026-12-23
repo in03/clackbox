@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Clackbox box designs</title>
+<style>
+  :root {
+    --bg: #f4f1ea; --card: #fffdf8; --fg: #231f1a; --muted: #6b6258; --line: #ddd5c6; --accent: #9a6a1f; --accent-fg: #fff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #17140f; --card: #211d16; --fg: #f1ebdf; --muted: #a69c8d; --line: #383126; --accent: #d9a24a; --accent-fg: #1a1408; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 880px; margin: 0 auto; padding: 32px 16px 56px; }
+  h1 { font-size: 1.9rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+  .sub { color: var(--muted); margin: 0 0 24px; }
+  a { color: var(--accent); }
+  .hero { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); text-decoration: none; color: inherit; margin-bottom: 28px; }
+  .hero img { display: block; width: 100%; height: auto; }
+  .hero div { padding: 14px 16px; }
+  .hero b { display: block; font-size: 1.1rem; }
+  .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+  .card { display: block; background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; text-decoration: none; color: inherit; min-width: 0; }
+  .card:hover { border-color: var(--accent); }
+  .card h2 { margin: 0 0 2px; font-size: 1.05rem; }
+  .card .when { color: var(--muted); font-size: .85rem; margin-bottom: 6px; }
+  .card p { margin: 0; font-size: .92rem; }
+  footer { margin-top: 28px; color: var(--muted); font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Clackbox box designs</h1>
+  <p class="sub">About 35 revisions of the printed box in three weeks. Seven of them are here as interactive 3D models. Drag to orbit, scroll to zoom.</p>
+
+  <a class="hero" href="f1b.html">
+    <img src="box-f1b.png" alt="The F1b design, assembled and exploded">
+    <div><b>F1b: one hidden solenoid, pulling the key through a fishing line</b>
+    The design the later work built on. Its lid and plate were printed and test-fitted.</div>
+  </a>
+
+  <div class="grid">
+    <a class="card" href="v02.html"><h2>v2</h2><div class="when">1 Dec</div><p>First low, flat prototype with a placeholder key.</p></a>
+    <a class="card" href="v09.html"><h2>v9</h2><div class="when">2 Dec</div><p>Measured board and solenoid holes, a nut trap on every screw.</p></a>
+    <a class="card" href="v22.html"><h2>v22</h2><div class="when">7 Dec</div><p>Solenoid in a printed ring bolted to the key. Too fiddly, so it was superseded.</p></a>
+    <a class="card" href="d1.html"><h2>D1</h2><div class="when">9 Dec</div><p>Two solenoids and one yoke. Parked: no room under the key.</p></a>
+    <a class="card" href="g1.html"><h2>G1</h2><div class="when">11 Dec</div><p>Direct drive: solenoid vertical in the lid. Modelled, not printed.</p></a>
+    <a class="card" href="mk2c.html"><h2>Mk2c</h2><div class="when">22 Dec</div><p>Slimmer concept with every fastener modelled. Not printed.</p></a>
+  </div>
+
+  <footer>The full story, with what went wrong, is in the design notes in the project repository (<code>docs/box-design.md</code>). The key, board and speaker in each model are stand-ins.</footer>
+</main>
+</body>
+</html>
