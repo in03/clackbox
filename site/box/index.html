@@ -19,7 +19,7 @@
   .sub { color: var(--muted); margin: 0 0 24px; }
   a { color: var(--accent); }
   .hero { display: block; border: 1px solid var(--line); border-radius: 12px; overflow: hidden; background: var(--card); text-decoration: none; color: inherit; margin-bottom: 28px; }
-  .hero img { display: block; width: 100%; height: auto; }
+  .hero img { display: block; width: 100%; max-height: 520px; object-fit: contain; background: #e4e9eb; }
   .hero div { padding: 14px 16px; }
   .hero b { display: block; font-size: 1.1rem; }
   .grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
@@ -37,21 +37,21 @@
   <p class="sub">About 35 revisions of the printed box in three weeks. Seven of them are here as interactive 3D models. Drag to orbit, scroll to zoom.</p>
 
   <a class="hero" href="f1b.html">
-    <img src="box-f1b.png" alt="The F1b design, assembled and exploded">
-    <div><b>F1b: one hidden solenoid, pulling the key through a fishing line</b>
-    The design the later work built on. Its lid and plate were printed and test-fitted.</div>
+    <img src="box-f1b.png" alt="The F1b design, exploded">
+    <div><b>F1b: the final design</b>
+    One solenoid in the base pulls the key with a fishing line over a sheave.</div>
   </a>
 
   <div class="grid">
     <a class="card" href="v02.html"><h2>v2</h2><div class="when">1 Dec</div><p>First low, flat prototype with a placeholder key.</p></a>
-    <a class="card" href="v09.html"><h2>v9</h2><div class="when">2 Dec</div><p>Measured board and solenoid holes, a nut trap on every screw.</p></a>
-    <a class="card" href="v22.html"><h2>v22</h2><div class="when">7 Dec</div><p>Solenoid in a printed ring bolted to the key. Too fiddly, so it was superseded.</p></a>
-    <a class="card" href="d1.html"><h2>D1</h2><div class="when">9 Dec</div><p>Two solenoids and one yoke. Parked: no room under the key.</p></a>
-    <a class="card" href="g1.html"><h2>G1</h2><div class="when">11 Dec</div><p>Direct drive: solenoid vertical in the lid. Modelled, not printed.</p></a>
-    <a class="card" href="mk2c.html"><h2>Mk2c</h2><div class="when">22 Dec</div><p>Slimmer concept with every fastener modelled. Not printed.</p></a>
+    <a class="card" href="v16.html"><h2>v16</h2><div class="when">5 Dec</div><p>Solenoid in a cradle. Too hard to integrate, and weak at the cradle.</p></a>
+    <a class="card" href="v22.html"><h2>v22</h2><div class="when">7 Dec</div><p>Lid mount on the key's studs. Good in theory, but not enough leverage to move the arm.</p></a>
+    <a class="card" href="d1.html"><h2>D1</h2><div class="when">9 Dec</div><p>Two solenoids. Never tested: the tails poked through the base.</p></a>
+    <a class="card" href="g1.html"><h2>G1</h2><div class="when">11 Dec</div><p>Direct drive: solenoid upright in the lid. Never printed.</p></a>
+    <a class="card" href="mk2c.html"><h2>Mk2c</h2><div class="when">22 Dec</div><p>All-printed key with a better solenoid placement. Untested concept.</p></a>
   </div>
 
-  <footer>The full story, with what went wrong, is in the design notes in the project repository (<code>docs/box-design.md</code>). The key, board and speaker in each model are stand-ins.</footer>
+  <footer>Source, STL files and the full story are in the <a href="https://github.com/in03/clackbox">project repository</a> (<code>hardware/</code> and <code>docs/box-design.md</code>). The key, board and speaker in each model are stand-ins.</footer>
 </main>
 </body>
 </html>

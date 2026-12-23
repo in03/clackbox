@@ -15,7 +15,7 @@ use the [simulator](../README.md#try-it-in-a-minute-no-hardware-needed). No hard
 | **Capacitor** | 470 to 1000 µF across the solenoid supply. |
 | **Amplifier and speaker** | An I2S amp board (MAX98357A class) and a small speaker, or an analog amp board for PWM audio. |
 | **Power** | A USB power bank is the easy option. A battery to VSYS through a Schottky diode also works. |
-| **Box** | The reference enclosure is 3D-printed, with the key mounted on the lid. The design files are not in this repository yet. |
+| **Box** | The reference enclosure is 3D-printed, with the key mounted on the lid. OpenSCAD and STL files are in [`hardware/`](../hardware/). |
 
 ## 1. Put the firmware on the Pico
 

@@ -8,8 +8,8 @@ not the box. It was getting a small solenoid to move a real key lever reliably, 
 speaker and a circuit board.
 
 <p align="center">
-  <a href="https://clackbox.trevatt.co/box/f1b"><img src="box-f1b.png" alt="The F1b box design, assembled and exploded: lid, base, key, board and speaker" width="100%"></a>
-  <br><sub>F1b, assembled and exploded. <a href="https://clackbox.trevatt.co/box/f1b"><b>Open the interactive 3D viewer</b></a>.</sub>
+  <a href="https://in03.github.io/clackbox/f1b.html"><img src="box-f1b.png" alt="The F1b box design, exploded: key, lid, solenoid line, board, speaker and base" width="520"></a>
+  <br><sub>F1b, the final design, exploded. <a href="https://in03.github.io/clackbox/f1b.html"><b>Open the interactive 3D viewer</b></a>.</sub>
 </p>
 
 In the viewer, drag to orbit, scroll to zoom, and use **Explode** and **Section cut** under *View* to look inside.
@@ -17,34 +17,32 @@ The *Parts* list shows or hides each piece. The key, board and speaker are stand
 
 ## Variants you can look at
 
-Each one opens in the same 3D viewer. There is also a [gallery page](https://clackbox.trevatt.co/box/).
+Each one opens in the same 3D viewer. There is also a [gallery page](https://in03.github.io/clackbox/).
 
 | Variant | Date | The idea | What happened |
 |---|---|---|---|
-| [v2](https://clackbox.trevatt.co/box/v02) | 1 Dec | Low, flat prototype with a placeholder key | Fine for a first look. The key's size and the tail height were guesses. |
-| [v9](https://clackbox.trevatt.co/box/v09) | 2 Dec | Real key, measured board and solenoid holes, a nut trap on every screw | Its descendant, the v13 base, printed clean (about 7 hours) and held up. |
-| [v22](https://clackbox.trevatt.co/box/v22) | 7 Dec | Solenoid clamped in a printed ring, bolted straight to the key's studs | Printed in earlier forms: too tight, the bracket snapped, the linkage bound. v22 stiffened it, but this approach was superseded. |
-| [D1](https://clackbox.trevatt.co/box/d1) | 9 Dec | Two solenoids and one yoke, for more force | Parked. Two solenoid bodies would not fit under the key, and the plunger tails would have poked through the floor. |
-| [**F1b**](https://clackbox.trevatt.co/box/f1b) | 10 Dec | One solenoid hidden under the lid, pulling the key through a fishing line | The design the later work built on. Its lid and plate were printed and test-fitted. |
-| [G1](https://clackbox.trevatt.co/box/g1) | 11 Dec | Direct drive: solenoid vertical in the lid, printed link to the key's knob stud | Modelled and sliced, not printed. Side branch of F1b with the same base. |
-| [Mk2c](https://clackbox.trevatt.co/box/mk2c) | 22 Dec | A smaller, slimmer concept with every fastener modelled | Concept only: not printed or bench tested. |
+| [v2](https://in03.github.io/clackbox/v02.html) | 1 Dec | Low, flat prototype with a placeholder key | Fine for a first look. The key's size and the tail height were guesses. |
+| [v16](https://in03.github.io/clackbox/v16.html) | 5 Dec | Solenoid in a cradle, linked to the arm by a printed coupler | Far too hard to integrate. The mechanical chain was long and complex, and too weak at the cradle. |
+| [v22](https://in03.github.io/clackbox/v22.html) | 7 Dec | Lid mount: solenoid in a printed ring, on brackets from the key's studs | Good in theory. In practice it could not move the arm: where it acted, leverage worked against it. |
+| [D1](https://in03.github.io/clackbox/d1.html) | 9 Dec | Two solenoids and one yoke, for more force | Never tested. The plunger tails were too long and poked through the base. |
+| [**F1b**](https://in03.github.io/clackbox/f1b.html) | 10 Dec | One solenoid in the base, pulling the key with a fishing line over a sheave | **The final design.** |
+| [G1](https://in03.github.io/clackbox/g1.html) | 11 Dec | Direct drive: solenoid upright in the lid, printed link to the key's knob stud | Modelled and sliced, never printed. A side branch of F1b with the same base. |
+| [Mk2c](https://in03.github.io/clackbox/mk2c.html) | 22 Dec | All-printed key, reusing the lid mount with a better placement | Untested concept. Could become a fully 3D printed variant one day. |
 
-F1b was followed by F1c (after the first print: a nut on the sheave axle, a knot post on the tab, countersunk plate
-screws) and F1d (nuts moved to the top of each lid ear so they cannot fall out). They are small refinements, so only
-F1b is hosted.
+F1c and F1d are small fixes to F1b from its first print: a nut on the sheave axle, a knot post on the tab,
+countersunk plate screws, and nuts moved to the top of each lid ear so they cannot fall out.
 
 ```mermaid
 flowchart LR
-  v2["v2: first prototype"] --> v9["v9: measured parts, nut traps"]
-  v9 --> v13["v13: first clean base"]
-  v13 --> v16["v16: printed coupler"]
-  v16 --> v22["v18 to v22: ring and brackets"]
-  v22 --> D1["D1: two solenoids (parked)"]
-  v22 --> F1["F1: hidden line"]
-  F1 --> F1b["F1b: after test fit"]
-  F1b --> F1c["F1c, F1d: after first print"]
-  F1b --> G1["G1: direct drive"]
-  F1b -.-> Mk2["Mk2: slimmer concept"]
+  v2["v2: first prototype"] --> v13["v13: first clean base"]
+  v13 --> v16["v16: cradle and coupler"]
+  v16 --> v22["v18 to v22: lid mount"]
+  v22 --> D1["D1: two solenoids (never tested)"]
+  v22 --> F1["F1: fishing line"]
+  F1 --> F1b["F1b: final"]
+  F1b --> F1c["F1c, F1d: print fixes"]
+  F1b --> G1["G1: direct drive (never printed)"]
+  v22 -.-> Mk2["Mk2: all-printed concept"]
 ```
 
 ## What went wrong
@@ -55,7 +53,7 @@ flowchart LR
 | **Slicer defaults.** The first cradle test jammed on thin tabs after about 1,400 retractions. | Lower the temperature and shorten retraction before blaming the design. |
 | **Press-fit nut traps.** One was so tight it needed a hammer, and others fell out when the part was turned over. | Side-insert traps, then plain hex pockets nut-thick and open to the underside. |
 | **A coupler that locked everything together.** The v16 coupler worked, but it tied the key, solenoid and cradle into one alignment problem with tiny margins. | Mount the solenoid directly to the key instead (v18). |
-| **The direct mount, printed.** The ring was far too tight, the nut tunnels too tight, the linkage clunky, and the solenoid did not move the key. Later a bracket plate snapped at the root when tightened. | Thicker plates and a roomier ring helped, but the whole approach was later swapped for a line. |
+| **The direct mount, printed.** The ring was far too tight, the nut tunnels too tight, the linkage clunky, and the solenoid did not move the key. Later a bracket plate snapped at the root when tightened. | Thicker plates and a roomier ring helped, but it still lacked leverage where it met the arm, so a line replaced it. |
 | **Forgetting where the plunger goes.** The first F1 test fit failed: the push-pull plunger's stud end moves *out* by its stroke, so it hit the box wall at rest and when pulled. The model also assumed a 35 mm tail (the real one is about 21 to 25 mm). | Model every moving part at both ends of its travel, and measure the real part. |
 | **Friction.** A test with stiff twine and printed pulleys barely moved the solenoid, even unloaded. | A solenoid is weakest at the start of its stroke. Use smooth braided line and preload the plunger so the key uses the strong end. |
 | **Loose nuts.** In F1b and F1c the nuts holding the plate sat in pockets where gravity could drop plate, nuts and screws together. | F1d clamps each nut against the lid itself. |
@@ -64,6 +62,6 @@ flowchart LR
 
 ## Where the files are
 
-The OpenSCAD source and print files for the box are not in this repository yet. The viewers above are
-self-contained HTML files kept in [`site/box/`](../site/box/); they load the three.js library from a CDN, so
-they need an internet connection the first time.
+The OpenSCAD source and STL files are in [`hardware/`](../hardware/), with print settings for the final design.
+The 3D viewers are self-contained HTML files in [`site/box/`](../site/box/), published with GitHub Pages. They load
+the three.js library from a CDN, so they need an internet connection.

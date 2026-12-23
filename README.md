@@ -72,21 +72,19 @@ uv run dev/test_morse.py
 
 ## How it works
 
-```
-                          Wi-Fi (the box's own network)
-  Phone or laptop  <------------------------------------>  Raspberry Pi Pico W
-  (the web page)                                            runs MicroPython and serves the page
-                                                                  |             ^
-                                              Text to Morse       v             | Morse to text
-                                          MOSFET -> solenoid -> KEY lever --> key contact
-                                                                  |
-                                                                  v
-                                               I2S amplifier -> speaker (beeps)
+```mermaid
+flowchart TB
+  phone["Phone or laptop<br/>(the web page)"] <-->|"Wi-Fi, the box's own network"| pico["Raspberry Pi Pico W<br/>MicroPython, serves the page"]
+  pico -->|"Text to Morse"| sol["MOSFET + solenoid"]
+  sol -->|"taps"| key["Telegraph key"]
+  key -->|"key contact: Morse to text"| pico
+  pico -->|"beeps"| spk["I2S amplifier + speaker"]
 ```
 
-The solenoid pulls the key's lever, and the key's own contact is what the Pico listens to. Sending and receiving
-share one physical path. That is why a message you send really does clack, and why the same box can read a key
-you tap by hand.
+**Sending:** the Pico pulses the solenoid, which works the key's lever, and sounds the speaker in step. It ignores the
+key while it does, so it never reads its own taps back.
+
+**Receiving:** tap the key by hand and the Pico reads its contact, times each press and writes the letters on the page.
 
 ## Build one
 
@@ -111,17 +109,27 @@ The [build guide](docs/build.md) has the parts list, full wiring, a no-parts ben
 ## The box
 
 The case is 3D printed (98 × 175 × 49.5 mm) and modelled in OpenSCAD. Getting a vintage key to sit on a lid
-with a solenoid that can really move it took **about 35 revisions in three weeks**. Along the way: layer shifts on the
-lid, nut traps that were too tight or fell out, a solenoid linkage that bound, and a plunger that hit the wall
-because its stud end moves *out* when it fires.
+with a solenoid that can really move it took **about 35 revisions in three weeks**.
 
 <p align="center">
-  <a href="https://clackbox.trevatt.co/box/f1b"><img src="docs/box-f1b.png" alt="The F1b box design, assembled and exploded" width="100%"></a>
-  <br><sub><b>F1b</b>, assembled and exploded. <a href="https://clackbox.trevatt.co/box/f1b">Open the interactive 3D model</a>
-  · <a href="https://clackbox.trevatt.co/box/">compare six other versions</a></sub>
+  <a href="https://in03.github.io/clackbox/f1b.html"><img src="docs/box-f1b.png" alt="The final box design, exploded: key, lid, solenoid line, board, speaker and base" width="520"></a>
+  <br><sub><b>F1b</b>, the final design: a solenoid in the base pulls the key with a fishing line over a sheave.</sub>
 </p>
 
-[Designing the box](docs/box-design.md) has the family tree, the variants side by side and a list of what went wrong.
+**Explore the prototyping journey** in interactive 3D ([all on one page](https://in03.github.io/clackbox/)):
+
+| Model | What it tried | How it went |
+|---|---|---|
+| [v2](https://in03.github.io/clackbox/v02.html) | First flat prototype | A first look, with guessed sizes |
+| [v16](https://in03.github.io/clackbox/v16.html) | Solenoid in a cradle, linked to the arm | Too hard to integrate, weak at the cradle |
+| [v22](https://in03.github.io/clackbox/v22.html) | Solenoid mounted from the lid, on the key's studs | Good in theory, not enough force |
+| [D1](https://in03.github.io/clackbox/d1.html) | Two solenoids | Never tested: the tails poked through the base |
+| [**F1b**](https://in03.github.io/clackbox/f1b.html) | Fishing line and sheave | **The final design** |
+| [G1](https://in03.github.io/clackbox/g1.html) | Solenoid upright, pushing the arm directly | Never printed |
+| [Mk2c](https://in03.github.io/clackbox/mk2c.html) | All-printed key, better solenoid placement | Untested concept |
+
+**Want to print one?** The OpenSCAD source and STL files for every version are in [`hardware/`](hardware/).
+[Designing the box](docs/box-design.md) has the longer story.
 
 ## Play with a friend
 
@@ -149,6 +157,7 @@ be changed live from the page, and the box remembers your choices. Details are i
 | [Goat mode](docs/goat-mode.md) | Turning your own audio clip into a beep |
 | [How it works inside](docs/internals.md) | Live updates, self-protection, the tests |
 | [Designing the box](docs/box-design.md) | The printed case: 35 revisions, seven 3D models to explore, what went wrong |
+| [3D files](hardware/README.md) | OpenSCAD and STL for each version, which to print, print settings |
 
 ## Project layout
 
@@ -157,6 +166,7 @@ firmware/   everything that goes on the Pico W (MicroPython and the web page)
 dev/        PC-only: simulator, site builder and tests
 site/       the public site: remote play (the box's page plus remote.js) and the 3D box models in site/box/
 tools/      helper scripts (goat sound maker, I2S test)
+hardware/   the box: OpenSCAD source and STL files
 docs/       guides and images
 ```
 

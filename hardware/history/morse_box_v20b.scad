@@ -1,0 +1,860 @@
+// Morse key prototype box - v20b: coupler lengthened to 22 mm so the 25 mm M3 screws Caleb has reach (screw head on top of the arm, thread hanging down into the coupler). v20 (feedback from the printed v18 mount): no locating bumps in the ring (the clamp alone holds the solenoid), wire relief groove, more slack in every slide-in nut tunnel (the ring split when a nut was pushed in),
+// much longer slots in the brackets (vertical +6 / -10 mm, lengthways 4.5 forward / 8 back), and an M3-to-M3 coupler (self-tapping, no nuts) so the M4 tensioner screw and its printed coupler head can be replaced by a thin long M3 screw.
+// (v19 notes follow)  v19: side-insert nut traps everywhere the bolt is the turned part (no glue). Built on v18b (v18 with a longer, wider stud slot: 4 mm forward, 6 mm back, 4.6 mm wide) (direct solenoid mount: ring + two L-brackets on the key studs, big lid window)
+// v19: every nut that used to drop in from one face (and fall out again) now slides in sideways along a tunnel with a floor and a roof, so it stays put:
+//   - 4 lid-screw posts in the base: tunnel toward the inside of the box, 1.2 mm roof under the lid
+//   - 2 cable-clamp nuts: tunnel to the front face of the clamp block, 1.2 mm roof under the bar
+//   - 3 speaker-retainer nuts in the lid ears: tunnel outward through the ear, 1.2 mm floor under the nut (the retainer closes it)
+//   - 4 key-bolt nuts in the lid: tunnel to the nearest side face of the lid, 1.2 mm floor (set key_nut_style = "press" for the old drop-in pockets)
+//   The ring (v18) and the coupler (v16) already had side-loaded traps. Key stud nuts stay loose (the studs are fixed to the key, a captured nut cannot be turned).
+// v18 changes from v17/v16b: the cradle is gone. A clamping ring (pincher) holds the solenoid by its two mounting holes; two
+// L-brackets hang the ring from the key's terminal studs. Brackets have a lengthways slot (stud end) and two vertical slots each
+// (ring end, M3 bolt + slide-in nut) so plunger depth and position can be dialled in. The lid has one window under the key base.
+// (older header notes below are from v10)
+// Units: mm. Open in OpenSCAD, set `part` below (or in the Customizer), render with F6, export STL.
+//
+// Orientation (top view): X across, Y toward the back. The key's long axis runs front to back and its
+// knob end faces the front (-Y), toward you.
+//
+// Changes from v9:
+//   - The breadboard has snap-together bumps (DAC-side long edge and the far, non-USB end) that stand 1 mm proud, and
+//     slots on the other two edges. The four corner holders now leave 1 mm extra room on the bump sides, and each leg is
+//     9 mm long (rule: at least 8 mm; at most 10 mm on the DAC-side leg at the USB end).
+//   - The board stand-in is now a set of separate parts, each with its own part name and viewer toggle: breadboard,
+//     snap bumps, Pico W (real STEP-derived mesh, pico_w_light.stl), header pins, solenoid driver, its terminal blocks,
+//     DAC, JST, capacitor, USB plug, and three speaker pieces. Module positions are estimates from photos.
+//   - No change to the box size: 98 x 173 x 49.5 mm.
+
+part = "assembly";   // "assembly", "base", "lid", "clamp", "retainer"
+explode = 0;         // lifts parts apart in the assembly view
+show_ghosts = true;  // board, speaker, solenoid and linkage stand-ins
+show_key = true;     // placeholder key on the lid
+
+/* [Print] */
+wall = 3;
+floor_t = 3;
+lid_t = 6;
+tol = 0.4;
+box_r = 6;
+chamfer = 1.5;
+feet_d = 12;
+feet_depth = 1.2;
+feet_inset = 16;
+$fn = 48;
+
+/* [Key: measured 2 Dec] */
+key_w = 54;
+key_l = 109;
+key_base_h = 18;
+key_hole_inset = 5.5;
+key_hole_d = 4;
+key_csk_d = 7;
+spring_u = 30;          // v14: was 35. Key back edge to the spring / tensioner axis; the real tube sits 5 mm further back than assumed (measured on the printed lid, 5 Dec)
+spring_hole_d = 9;      // hole in the key base under the arm (guessed, not confirmed)
+arm_under_h = 19.8;     // arm underside above the key base top at the tensioner (measured)
+arm_t = 8;              // PLACEHOLDER
+arm_w = 13;             // PLACEHOLDER
+knob_over = 25;
+knob_flange_d = 42;     // PLACEHOLDER
+
+/* [Screws and nuts] */
+nut_af = 5.5;
+nut_t = 2.4;
+nut_slack_w = 0.6;      // v20: extra width in every slide-in tunnel over the nut across flats (was 0.3; the ring split when a nut was forced in)
+nut_slack_t = 0.6;      // v20: extra height over the nut thickness (was 0.2 to 0.4)
+nut_pocket_d = (nut_af + nut_slack_w) / cos(30);   // hex pocket, across corners
+nut_pocket_h = nut_t + nut_slack_t;
+post_d = 10.6;          // lid-screw posts (wide enough for the nut trap)
+ear_d = 9;              // ears around the speaker retainer screws
+r_s = 43.7;             // retainer screw circle radius: ears just clear the speaker bore
+lid_hole_d = 4;
+ns_floor = 1.2;         // v19: material under a side-insert nut (the screw passes through a 3.4 mm hole)
+ns_roof = 1.2;          // v19: material over a side-insert nut where the screw enters from above
+ns_w = nut_af + nut_slack_w;    // v19: tunnel width over the nut across flats (v20: +0.6)
+key_nut_style = "side"; // v19: "side" = tunnel to the lid edge (a thin slit shows on the lid sides), "press" = old pocket open to the underside
+
+/* [Solenoid] */
+sol_l = 30;
+sol_in_plane = 13;      // body size in the tilt plane (X-Z) (v11: swapped, measured on the printed cradle)
+sol_across = 16;        // body size across the tilt plane = gap between the cheeks (the mounting holes go through this) (v11: 16, was 13)
+plunger_l = 58;
+stroke = 10;
+nub_out_rest = 3;       // push (threaded) end beyond the body with the plunger fully out
+p_rest = 8;             // how far into the stroke the plunger starts (mostly extended)
+tilt = 0;               // vertical (direct drive). The linkage below assumes 0
+sol_hole1 = 6;          // mounting hole distances from the nub end of the body
+sol_hole2 = 22;
+sol_screw_d = 3;
+body_above_lid = 4;     // how far the solenoid body top stands above the lid top (the key recess is 12 deep, so it allows up to 11 with the 1 mm margin)
+sol_hole_d = 3.0;       // diameter of the solenoid mounting holes (measured)
+sol_hole_depth = 2;     // depth of the holes on each face (measured: stops short of the coil)
+cheek_t = 5;
+cheek_u = 10;           // cheek half-width
+nut_depth = 2.6;
+pin_d = 1.8;            // pivot pin: smaller than the hole, so the body floats about +-(hole - pin)/2 sideways
+pin_len = 1.2;          // how far the pin stands off the cheek face
+pin_tip = 0.5;          // lead-in cone on the pin
+lid_hole_l = 20;        // lid cutout length along Y, the side the solenoid wires leave on
+key_cavity_w = 20;      // recess in the key base underside around the spring hole (ASSUMED, please measure)
+key_cavity_l = 18;
+key_cavity_h = 12;       // v16: measured 12 mm deep (5 Dec); width and length are still assumed
+cavity_margin = 1;      // keep the body top this far below the top of the recess
+tab_w = 8;              // flexing tab that carries each pin: width
+tab_t = 1.0;            // thickness (this sets the spring force)
+tab_down = 18;          // length below the pivot height (the root)
+tab_up = 6;             // length above it
+cradle_separate = true;  // v12: the cradle is printed on its own plate and glued into a pocket in the floor (false = printed as part of the base)
+pocket_clear = 0.2;     // gap between the cradle plate and its pocket, each side (the glue goes here)
+plate_t = 2;            // cradle plate thickness = pocket depth (leaves floor_t - plate_t of floor underneath)
+tab_slot = 1.5;         // gap around the tab (v11: was 1.2, goop bridged it on the first print)
+
+/* [Linkage] */
+coupling_d = 6.4;       // female-female M3 standoff, across corners
+link_l = 15;            // standoff length (M3 on both ends assumed)
+stud_l = 5;             // plunger stud length (ASSUMED M3 x 5, please check)
+engage = 5;             // thread engagement at each end
+screw_d = 3;            // plunger stud, M3 x 5 (confirmed 5 Dec)
+tens_d = 4;             // v16: key tensioner screw is M4, 24 mm long, about 20 mm of thread below the arm (measured 5 Dec)
+screw_below_arm = 20;
+/* [Pincher, v17 draft: fit-test ring that clamps the solenoid body; replaces the cradle] */
+pn_tol = 0.3;           // clearance over the measured body (16 x 13); tape on the body adds to this
+pn_wx = 6.0;            // wall on the bump faces (+-X); v18: thick enough for the side nut traps
+pn_wy = 2.5;            // wall on the other two faces (+-Y)
+pn_h = 12;              // ring height along the plunger axis, centred on the mounting hole
+pn_bump_d = 2.6;        // locating bump, goes into the 3 mm hole (2 mm deep)
+pn_bump_h = 1.5;
+pn_bumps = false;        // v20: the printed ring had to have its bumps shaved off, the clamp alone holds the solenoid well
+pn_wire_w = 6;          // v20: wire relief groove in the inside of the -Y wall (the solenoid wires leave the push end and are taped to the body)
+pn_wire_d = 1.2;
+pn_slit = 1.6;          // gap that the clamp bolt closes
+pn_lug_t = 6.0;         // lug thickness: 1.4 + 2.6 nut tunnel + 1.5
+pn_lug_l = 8;           // lug length beyond the ring (v18: 10 to 8 so the ring passes through the lid window)
+/* [Mount, v18: ring + L-brackets] */
+ring_dz = 0;            // demo/tuning: ring + solenoid raised by this much inside the bracket slots (+-4 is available)
+post_dx = 8.5;          // key studs: either side of the spring axis (measured)
+post_dy = -20;          // key studs: this far along Y from the spring axis (measured 20 mm; toward the knob is ASSUMED)
+stud_below = 10;        // how far the key studs stick out below the key base (ASSUMED, please measure)
+brk_t = 3;              // web and flange thickness
+brk_slot_w = 4.6;       // v18b: stud slot width, 1.6 mm wider than the stud so the ring can shift +-0.8 mm sideways (a 5.5 mm nut still bears on both edges); the bolt slots are 3.4 (vertical travel +-4 mm)
+brk_slot_fwd = 4.5;       // v18b: stud slot travel toward the knob from the nominal 20 mm (limited by the lid window)
+brk_slot_back = 8;      // v18b: and toward the ring (limited by the web and the ring)
+brk_flange_z0 = 12;     // flange underside, relative to the ring centre (key base underside is at 18)
+brk_nut_gap = 0.0;
+brk_vz_lo = -10;        // v20: vertical channel travel below the nominal ring height (was -4)
+brk_vz_hi = 6;          // v20: and above it (was +4). The body top may rise 7 mm before it meets the recess ceiling, and the ring must stay under the flange nut
+win_hw = 18.2;          // lid window half-width (x), centred on the spring axis
+win_y0 = -28.7;         // lid window front edge relative to the spring axis (the speaker retainer ear at the back of the speaker ring is 1.1 mm beyond it)
+win_y1 = 19;            // lid window back edge
+/* [Coupler, v16: printed M3-stud to M4-screw link, two side-loaded nut traps, no glue] */
+cpl_d = 8.4;            // body and neck; goes through the 9 mm hole in the key base (about 0.3 mm each side: trim if it rubs)
+cpl_head_d = 11.6;      // top, holds the M4 nut
+cpl_floor = 1.0;        // under the M3 nut (the stud passes through)
+cpl_roof = 1.2;         // over each nut
+cpl_m4_z = 12;          // bottom of the M4 nut trap above the stud base (the key base top is 8 above the stud base, so the head clears it by 2+ mm)
+m4_af = 7;
+m4_t = 3.2;
+/* [v20 link: M3 to M3 coupler, no nuts] */
+link_style = "m3";      // "m3" = plunger stud -> printed hex coupler (threads cut into the plastic) -> long M3 screw up to the key arm; "m4" = the v16 coupler on the M4 tensioner screw
+m3c_af = 7;             // coupler hex across flats (corners 8.1 mm, passes the 9 mm spring hole)
+m3c_h = 22;             // coupler length (v20b: 22, was 16). Screw tip sits about 20 mm below the arm underside with a 25 mm screw and a 4 mm arm, so the coupler top (78.5 mm) leaves about 15 mm of thread engagement and 2.9 mm under the nut on the arm underside
+m3c_bore = 2.7;         // through bore, the M3 stud and the long screw cut their own thread into it (drill out to 2.5 if too tight, 2.9 if too loose)
+m3_screw_l = 25;        // v20b: the long M3 screw (longest Caleb has), head on top of the arm
+m3_arm_t = 4;           // ASSUMED arm thickness at the screw hole (the old M4 screw was 24 mm with about 20 mm below the arm)
+lid_bolt_style = "recess";   // v16: "recess" = round counterbore for hex-head bolts (socket or spanner fits), "proud" = plain hole, heads stand about 2 mm proud
+lid_cb_d = 10;
+lid_cb_h = 3.4;
+// v16b: the lid wire hole sits at the CENTRE of the key base footprint (it was beside the base in v16, which was wrong). Terminals are 22 and 65 mm from the spring axis toward the front, so the centre (54.5 mm from the axis) lies between them
+
+/* [Speaker] */
+spk_d = 76;
+spk_depth = 22;         // total depth including the magnet (estimated)
+spk_body_d = 40;        // body diameter below the lip (the magnet, 32 mm, is inside)
+spk_rim_t = 2.5;        // lip thickness
+spk_lip_w = 2;          // lip width: the retainer bites this much (v13: 2, was 3; the 70 mm bore touched the sloped shoulder behind the lip)
+gasket = 1.5;
+spk_clear = 0.8;
+spk_wall = 7;
+spk_over = -1;          // v14: was 4. Key base front edge relative to the speaker centre (negative = ahead of it): the key moved 5 mm toward the front so the real spring tube lines up with the existing cradle
+grille_d = 4.5;
+
+/* [Board model, v10: positions from photos unless noted] */
+bump = 1;               // snap bumps stand this far proud of the DAC-side long edge and the far end (measured)
+bump_w = 3;             // bump width along the edge (measured)
+bump_h = 4;             // bump height (estimate)
+bump_long = [12, 65];       // DAC-side long edge: two bumps, each 12 mm from its nearest corner, about 50 mm apart (measured)
+bump_end = [3.5, 26, 48.5]; // far end: three bumps, outer ones about 3 mm from the corners, about 19 mm between neighbours (measured, split between two readings)
+holder_leg = 9;         // corner holder leg along each board edge (at least 8; at most 10 at the USB end, DAC side)
+holder_h = 9;
+hdr_h = 2.54;           // header plastic between the breadboard and the Pico
+pin_above = 3;          // header pin tips above the Pico's top face
+pico_u = 24;            // Pico centreline from the solenoid-driver-side long edge (photos)
+pico_flush = 0;         // Pico PCB end minus board end (0 = flush; the USB connector then sticks out 1.2 mm)
+mod_t = 1.6;            // module PCB thickness
+spk_cone_d0 = 66;       // inner edge of the lip, where the basket cone starts (estimate)
+spk_neck_depth = 8;     // where the cone meets the 40 mm pot, measured down from the top of the lip (from photos)
+spk_pot_depth = 12;     // bottom of the 40 mm pot, same reference; the 32 mm magnet runs from here to the full depth (from photos)
+mag_h = spk_depth - spk_pot_depth;
+spk_mag_d = 32;
+pico_mesh = false;       // true: import pico_w_full.stl (not in this repo). false: plain box for the Pico. The full mesh (pico_w_full.stl, 103k triangles) slows an F6 render of `assembly`; the printed parts do not use it
+term_w = 9;             // one terminal block along the board edge (two blocks, hole pitch 9 mm)
+term_out = 10;          // how far the blocks stick out past the long edge (measured, about 1 cm)
+term_h = 11;            // terminal block height above the driver PCB (measured)
+
+/* [Board and USB] */
+board_l = 83.5;         // along Y. v15: was 80; the real breadboard is 3 to 4 mm longer than the holders allowed (printed base, 5 Dec). The far (JST) end stays put, so the USB end and its corner holders move 3.5 mm toward the solenoid
+board_w = 55;           // along X
+board_h = 16;           // height at the CENTRE of the board, its lowest point (measured)
+board_h_max = 22;       // highest points around the edges, e.g. the solenoid driver terminals (measured)
+pad_h = 0;              // the board's own foam base sits straight on the floor (was 3)
+usb_z = 18;
+key_wire_d = 6;         // v15: through hole in the lid for the key switch wires
+plug_len = 14;          // v14: right-angle micro-USB plug, reaches this far past the Pico end (was 22 for a straight plug)
+cable_d = 4;
+hole_w = 16;
+hole_h = 11;
+clamp_len = 16;
+clamp_w = 22;
+clamp_screw_x = 6.5;
+bar_t = 4;
+
+// ---------- derived ----------
+spk_ro = spk_d / 2 + spk_wall;
+in_w = max(key_w + 2 * 16, 2 * spk_ro + 2);
+kx0 = (in_w - key_w) / 2;
+spk_cx = in_w / 2;
+spk_cy = spk_ro + 1;
+ky0 = spk_cy + spk_over;
+sx = in_w / 2;                          // spring axis, inner frame
+sy = ky0 + key_l - spring_u;
+in_l = spk_cy + 4 + key_l + 8;   // v14: box length kept as in v13 (it was ky0 + key_l + 8 with spk_over = 4), so the base does not change
+ct = cos(tilt);
+st = sin(tilt);
+nub_out = nub_out_rest + p_rest;
+in_h_stack = pad_h + board_h + 1 + spk_depth + gasket;
+in_h = ceil(in_h_stack * 2) / 2;
+body_top_nom = in_h + lid_t + body_above_lid;       // body top, inner frame
+z_T = body_top_nom + nub_out;                       // plunger stud tip height
+out_l = in_l + 2 * wall;
+out_w = in_w + 2 * wall;
+out_h = floor_t + in_h + lid_t;
+arm_z0 = key_base_h + arm_under_h;
+arm_under = in_h + lid_t + arm_z0;
+ring_h = spk_rim_t + gasket;
+spk_r_in = spk_d / 2 + spk_clear;
+r_p = (spk_r_in + spk_ro) / 2;
+bd_x = (in_w - board_w) / 2;           // centred: equal free wall left and right
+bd_y = 8;                              // puts the board centre about under the speaker magnet; 8 mm of wall for the JST plug
+usb_x = in_w - 14;                      // cable hole and clamp (the cable runs diagonally from the Pico)
+grip_r = cable_d / 2 - 0.25;
+bb_t = board_h - hdr_h - 1 - pin_above;   // breadboard thickness with its foam: derived so the pin tips reach board_h (ASSUMED)
+drv_z0 = bb_t;                            // driver PCB sits on the breadboard: PCB 1.6 + blocks 11 gives the measured 22 mm top (ASSUMED)
+dac_z0 = bb_t + 2.5;                      // DAC sits on its header plastic (ASSUMED)
+clamp_y1 = in_l - 12;               // keeps the block clear of the back-right lid-screw post
+clamp_y0 = clamp_y1 - clamp_len;
+cheek_cy = (sol_across + tol) / 2 + cheek_t / 2;
+v_lo = -(nub_out + sol_hole2 + 9);     // cheek rectangle around the pivot height (the lower hole)
+v_hi = -(nub_out + sol_hole2 - 9);
+function gx(u, v) = sx + u * ct + v * st;
+function gz(u, v) = z_T - u * st + v * ct;
+foot_x0 = gx(-cheek_u, v_lo) - 4;
+foot_x1 = gx(cheek_u, v_lo) + 6;
+key_hole_pts = [[key_hole_inset, key_hole_inset], [key_w - key_hole_inset, key_hole_inset],
+                [key_hole_inset, key_l - key_hole_inset], [key_w - key_hole_inset, key_l - key_hole_inset]];
+
+assert(out_l <= 218 && out_w <= 218, "Box too big for a 220 mm bed");
+assert(z_T - plunger_l >= 1 - 0.01, "Plunger tail would hit the floor");
+assert(z_T + v_hi <= in_h, "Cheeks run into the lid");
+assert(body_above_lid <= key_cavity_h - cavity_margin + 0.01, "Body top would hit the roof of the key recess");
+assert(in_h - gasket - spk_depth >= pad_h + board_h + 1, "Speaker magnet would hit the board");
+assert(sy + (foot_x0 - sx) >= bd_y + board_l + 2, "Cradle foot runs into the board");
+assert(sy + (foot_x1 - sx) <= in_l - 1.5, "Cradle foot runs into the back wall");
+assert(clamp_y0 >= bd_y + board_l + plug_len, "Clamp block too close to the board's USB plug");
+assert(holder_leg >= 8 && holder_leg <= 10, "Corner holder legs must be 8 to 10 mm");
+
+echo("Outer size X Y Z =", out_w, out_l, out_h);
+echo("Inner height =", in_h, " stud tip z =", z_T, " tail tip z (nominal) =", z_T - plunger_l, " body top z =", body_top_nom, " lid underside z =", in_h);
+echo("Key origin on lid (x, y, z) =", wall + kx0, wall + ky0, out_h);
+echo("Spring axis (inner) =", sx, sy, " arm underside z =", arm_under, " tensioner screw tip z =", arm_under - screw_below_arm);
+echo("Board free wall: left/right =", bd_x, " front =", bd_y, " back to cradle =", sy + (foot_x0 - sx) - (bd_y + board_l));
+echo("Cradle foot x =", foot_x0, foot_x1);
+echo("Body above lid top =", body_above_lid, " pivot pin height =", body_top_nom - sol_hole2, " tail tip z =", z_T - plunger_l, " pin float +-", (sol_hole_d - pin_d) / 2);
+
+// ---------- helpers ----------
+module rrect(l, w, r, h) {
+  hull() for (x = [r, l - r], y = [r, w - r]) translate([x, y, 0]) cylinder(r = r, h = h);
+}
+
+// ---------- placeholder key (key frame: X across, Y from the front edge, Z from the base bottom) ----------
+module key_blue() {
+  difference() {
+    union() {
+      rrect(key_w, key_l, 3, key_base_h);
+      translate([key_w / 2, key_l - 9, key_base_h - 0.01]) cylinder(d = 12, h = 6);
+    }
+    for (p = key_hole_pts) translate([p[0], p[1], 0]) {
+      translate([0, 0, -1]) cylinder(d = key_hole_d, h = key_base_h + 2);
+      translate([0, 0, key_base_h - (key_csk_d - key_hole_d) / 2])
+        cylinder(d1 = key_hole_d, d2 = key_csk_d, h = (key_csk_d - key_hole_d) / 2 + 0.01);
+    }
+    translate([key_w / 2, key_l - spring_u, -1]) cylinder(d = spring_hole_d, h = key_base_h + 2);
+    // recess in the underside for the solenoid body (ASSUMED size)
+    translate([key_w / 2 - key_cavity_w / 2, key_l - spring_u - key_cavity_l / 2, -1]) cube([key_cavity_w, key_cavity_l, key_cavity_h + 1]);
+  }
+}
+
+module key_dark() {
+  y_f = -(knob_over + 6);
+  y_b = key_l - 3;
+  translate([key_w / 2 - arm_w / 2, y_f, arm_z0]) cube([arm_w, y_b - y_f, arm_t]);
+  for (s = [-1, 1])
+    translate([key_w / 2 + s * (arm_w / 2 + 1.5) - 1.5, key_l - 48 - 9.5, key_base_h - 0.01]) cube([3, 19, arm_under_h + arm_t + 0.01]);
+  translate([key_w / 2 - 22, key_l - 48, arm_z0 + arm_t / 2]) rotate([0, 90, 0]) cylinder(d = 4, h = 44);
+  translate([key_w / 2, key_l - 7, key_base_h + 5.99]) cylinder(d = 3, h = arm_z0 + arm_t - key_base_h - 5.9);
+  translate([key_w / 2, key_l - 86, arm_z0 - 4]) cylinder(d = 3, h = 4.01);
+}
+
+module key_acc() {
+  translate([key_w / 2, key_l - spring_u, arm_z0 + arm_t]) cylinder(d = 12, h = 4);
+  translate([key_w / 2, key_l - 7, arm_z0 + arm_t]) cylinder(d = 10, h = 8);
+  translate([key_w / 2, key_l - 86, key_base_h - 0.01]) cylinder(d = 7, h = arm_under_h - 5);
+}
+
+module key_ivory() {
+  translate([key_w / 2, -knob_over, arm_z0 + arm_t]) {
+    cylinder(d = knob_flange_d, h = 2.5);
+    cylinder(d = 14, h = 14);
+    translate([0, 0, 14]) cylinder(d = 28, h = 8);
+  }
+}
+
+// ---------- base ----------
+module nut_pocket(h = nut_pocket_h, rot = 0) { rotate([0, 0, rot]) cylinder(d = nut_pocket_d, h = h, $fn = 6); }
+// v19: side-insert nut trap. Local frame: origin on the bolt axis at the floor of the pocket, the tunnel runs along +X for `len` mm (rotate it to aim it).
+// The hex has its corners on the tunnel axis and its flats against the tunnel walls, so a nut slides in without turning and cannot spin under the bolt.
+module side_nut(len, h = nut_pocket_h) {
+  cylinder(d = nut_pocket_d, h = h, $fn = 6);
+  translate([0, -ns_w / 2, 0]) cube([len, ns_w, h]);
+}
+
+module corner_posts() {
+  for (cx = [5, in_w - 5], cy = [5, in_l - 5])
+    difference() {
+      translate([cx, cy, -0.01]) cylinder(d = post_d, h = in_h + 0.01);
+      translate([cx, cy, in_h - ns_roof - nut_pocket_h]) rotate([0, 0, cx < in_w / 2 ? 0 : 180]) side_nut(post_d / 2 + 1);   // v19: M3 nut slides in from the inside of the box under a roof; the lid screw goes through the roof
+      translate([cx, cy, in_h - 14]) cylinder(d = 3.4, h = 14.1);                // clearance for the screw tip below the nut
+    }
+}
+
+module holder(gx, gy) {   // L-shaped corner holder; gx, gy = gap between board edge and wall on each side
+  translate([-gx - 2, -gy - 2, -0.01]) cube([2, holder_leg + gy + 2, holder_h]);
+  translate([-gx - 2, -gy - 2, -0.01]) cube([holder_leg + gx + 2, 2, holder_h]);
+}
+
+module board_pads() {   // ix 0 = DAC side (bumps), iy 0 = far end (bumps): those walls stand back by an extra `bump`
+  for (ix = [0, 1], iy = [0, 1])
+    translate([bd_x + ix * board_w, bd_y + iy * board_l, 0])
+      scale([ix == 0 ? 1 : -1, iy == 0 ? 1 : -1, 1]) holder(tol + (ix == 0 ? bump : 0), tol + (iy == 0 ? bump : 0));
+}
+
+module clamp_block() {   // built into the back/right wall corner; the cable lies in the groove, the bar clamps it
+  difference() {
+    translate([usb_x - clamp_w / 2, clamp_y0, -0.01]) cube([in_w - (usb_x - clamp_w / 2) + 0.5, clamp_len, usb_z + 0.01]);
+    translate([usb_x, clamp_y0 - 1, usb_z]) rotate([-90, 0, 0]) cylinder(r = grip_r, h = clamp_len + 2);
+    for (s = [-1, 1]) {
+      translate([usb_x + s * clamp_screw_x, clamp_y0 + clamp_len / 2, usb_z - ns_roof - nut_pocket_h]) rotate([0, 0, -90]) side_nut(clamp_len / 2 + 1);   // v19: slides in from the front face of the block
+      translate([usb_x + s * clamp_screw_x, clamp_y0 + clamp_len / 2, usb_z - 12]) cylinder(d = 3.4, h = 12.1);
+    }
+  }
+}
+
+// solenoid cradle: two cheeks beside the body, slotted along the plunger axis (inner frame)
+module cheek2d() {
+  intersection() {
+    union() {
+      translate([sx, z_T]) rotate(-tilt) translate([-cheek_u, v_lo]) square([2 * cheek_u, v_hi - v_lo]);
+      hull() {
+        translate([sx, z_T]) rotate(-tilt) translate([-cheek_u, v_lo]) square([2 * cheek_u, 8]);
+        translate([foot_x0, -0.5]) square([foot_x1 - foot_x0, 0.5]);
+      }
+    }
+    translate([1, -0.5]) square([in_w, in_h - 0.8 + 0.5]);
+  }
+}
+
+module cheek_solid(side) {
+  translate([0, sy + side * cheek_cy, 0]) rotate([90, 0, 0]) linear_extrude(height = cheek_t, center = true) cheek2d();
+}
+
+module sol_rot() { translate([sx, sy, 0]) rotate([0, 0, 90]) translate([-sx, -sy, 0]) children(); }   // solenoid holes along X
+module mirror_y() { translate([0, sy, 0]) mirror([0, 1, 0]) translate([0, -sy, 0]) children(); }
+
+module tab_cuts() {   // free a flexing tab in the -Y cheek (cradle frame, before the 90 degree turn)
+  zp = z_T - nub_out - sol_hole2;
+  translate([sx, sy - cheek_cy, 0]) {
+    for (sg = [-1, 1])
+      translate([sg * (tab_w / 2 + tab_slot / 2) - tab_slot / 2, -cheek_t / 2 - 1, zp - tab_down])
+        cube([tab_slot, cheek_t + 2, tab_down + tab_up + tab_slot]);
+    translate([-(tab_w / 2 + tab_slot), -cheek_t / 2 - 1, zp + tab_up]) cube([tab_w + 2 * tab_slot, cheek_t + 2, tab_slot]);
+    translate([-(tab_w / 2 + tab_slot), -cheek_t / 2 - 1, zp - tab_down])
+      cube([tab_w + 2 * tab_slot, 1 + cheek_t - tab_t, tab_down + tab_up + tab_slot]);   // thins the tab from outside
+  }
+}
+
+module tab_pin() {
+  zp = z_T - nub_out - sol_hole2;
+  yi = sy - cheek_cy + cheek_t / 2;   // inner face of the -Y cheek
+  translate([sx, yi - tab_t, zp]) rotate([-90, 0, 0]) {
+    cylinder(d = pin_d, h = tab_t + pin_len - pin_tip);
+    translate([0, 0, tab_t + pin_len - pin_tip]) cylinder(d1 = pin_d, d2 = pin_d - 0.8, h = pin_tip);
+  }
+}
+
+module cradle_local() {
+  difference() {
+    union() { cheek_solid(1); cheek_solid(-1); }
+    tab_cuts();
+    mirror_y() tab_cuts();
+  }
+  tab_pin();
+  mirror_y() tab_pin();
+}
+
+module cradle() { sol_rot() cradle_local(); }
+
+module cradle_plate() {   // base plate for the standalone test print
+  sol_rot() translate([foot_x0 - 4, sy - cheek_cy - cheek_t / 2 - 4, -plate_t])
+    cube([foot_x1 - foot_x0 + 8, 2 * (cheek_cy + cheek_t / 2) + 8, plate_t]);
+}
+
+module cradle_pocket() {   // recess in the floor that takes the cradle plate (inner frame: origin at the floor top)
+  c = pocket_clear;
+  sol_rot() translate([foot_x0 - 4 - c, sy - cheek_cy - cheek_t / 2 - 4 - c, -plate_t])
+    cube([foot_x1 - foot_x0 + 8 + 2 * c, 2 * (cheek_cy + cheek_t / 2) + 8 + 2 * c, plate_t + 0.01]);
+}
+
+module base_outer() {
+  h = floor_t + in_h;
+  hull() {
+    translate([chamfer, chamfer, 0]) rrect(out_w - 2 * chamfer, out_l - 2 * chamfer, box_r - chamfer, 0.01);
+    translate([0, 0, chamfer]) rrect(out_w, out_l, box_r, h - chamfer);
+  }
+}
+
+module base_shell() {
+  difference() {
+    union() {
+      difference() {
+        base_outer();
+        translate([wall, wall, floor_t]) rrect(in_w, in_l, box_r - wall, in_h + 1);
+      }
+      translate([wall, wall, floor_t]) {
+        corner_posts();
+        board_pads();
+        clamp_block();
+      }
+    }
+    // cable hole through the back wall
+    translate([wall + usb_x - hole_w / 2, wall + in_l - 1, floor_t + usb_z - hole_h / 2]) cube([hole_w, wall + 2, hole_h]);
+    for (fx = [feet_inset, out_w - feet_inset], fy = [feet_inset, out_l - feet_inset])
+      translate([fx, fy, -0.01]) cylinder(d = feet_d, h = feet_depth + 0.01);
+  }
+}
+
+module base() {
+  if (cradle_separate) difference() { base_shell(); translate([wall, wall, floor_t]) cradle_pocket(); }
+  else { base_shell(); translate([wall, wall, floor_t]) cradle(); }
+}
+
+// ---------- lid (underside at z = 0, top at z = lid_t, speaker ring below) ----------
+module grille_hole(dx, dy) {
+  y_in = spk_cy + dy;
+  if (y_in + grille_d / 2 + 0.8 <= ky0)   // only holes ahead of the key base
+    translate([wall + spk_cx + dx, wall + y_in, -1]) cylinder(d = grille_d, h = lid_t + 2);
+}
+
+module grille() {
+  grille_hole(0, 0);
+  for (r = [8, 16, 24]) {
+    n = round(2 * PI * r / 8.4);
+    for (i = [0 : n - 1]) grille_hole(r * cos(i * 360 / n), r * sin(i * 360 / n));
+  }
+}
+
+module lid_outer() {
+  hull() {
+    rrect(out_w, out_l, box_r, lid_t - chamfer);
+    translate([chamfer, chamfer, lid_t - chamfer]) rrect(out_w - 2 * chamfer, out_l - 2 * chamfer, box_r - chamfer, chamfer);
+  }
+}
+
+module lid_cuts() {
+  for (cx = [5, in_w - 5], cy = [5, in_l - 5])
+    translate([wall + cx, wall + cy, 0]) {
+      translate([0, 0, -1]) cylinder(d = 3.4, h = lid_t + 2);
+      if (lid_bolt_style == "recess") translate([0, 0, lid_t - lid_cb_h]) cylinder(d = lid_cb_d, h = lid_cb_h + 1);   // v16: hex-head bolts
+    }
+  for (p = key_hole_pts)
+    translate([wall + kx0 + p[0], wall + ky0 + p[1], 0]) {
+      translate([0, 0, -1]) cylinder(d = lid_hole_d, h = lid_t + 2);
+      if (key_nut_style == "side")   // v19: tunnel along X to the nearest side face of the lid, floor under the nut
+        translate([0, 0, ns_floor]) rotate([0, 0, p[0] < key_w / 2 ? 180 : 0])
+          side_nut((p[0] < key_w / 2 ? wall + kx0 + p[0] : out_w - (wall + kx0 + p[0])) + 1);
+      else translate([0, 0, -0.01]) rotate([0, 0, 30]) cylinder(d = (nut_af + 0.3) / cos(30), h = nut_t + 0.4, $fn = 6);
+    }
+  // v16b: through hole for the key's switch wires (Morse-to-text), at the centre of the key base footprint
+  // (v18: the wire hole is now inside the window)
+  // full hole: the solenoid body rises through the lid into the recess under the key base
+  // v18: one big window under the key base for the whole mount (ring + brackets pass through it)
+  translate([wall + sx - win_hw, wall + sy + win_y0, -1]) cube([2 * win_hw, win_y1 - win_y0, lid_t + 2]);
+  translate([wall + kx0 - 0.4, wall + ky0 - 0.4, lid_t - 0.6])
+    difference() {
+      cube([key_w + 0.8, key_l + 0.8, 1]);
+      translate([0.8, 0.8, -1]) cube([key_w - 0.8, key_l - 0.8, 3]);
+    }
+  grille();
+}
+
+module spk_ring() {
+  translate([wall + spk_cx, wall + spk_cy, -ring_h])
+    difference() {
+      union() {
+        cylinder(r = spk_ro, h = ring_h + 0.01);
+        for (a = [90, 210, 330]) translate([r_s * cos(a), r_s * sin(a), 0]) cylinder(d = ear_d, h = ring_h + 0.01);
+      }
+      translate([0, 0, -1]) cylinder(r = spk_r_in, h = ring_h + 2);
+    }
+}
+
+module spk_pilots() {
+  // v19: nut slides in through the ear (floor under it, the lid above it); the retainer plate closes the underside. Ears at 210 and 330 degrees face the walls, so their tunnels aim at the front (270) instead of outward.
+  for (i = [0 : 2]) {
+    a = [90, 210, 330][i]; dir = [90, 270, 270][i];
+    translate([wall + spk_cx + r_s * cos(a), wall + spk_cy + r_s * sin(a), -ring_h]) {
+      translate([0, 0, ring_h - nut_pocket_h]) rotate([0, 0, dir]) side_nut(ear_d / 2 + 1, nut_pocket_h);
+      translate([0, 0, -0.1]) cylinder(d = 3.4, h = ring_h + 3.6);   // screw tip clearance, stops inside the lid
+    }
+  }
+}
+
+module lid() {
+  difference() {
+    union() {
+      difference() { lid_outer(); lid_cuts(); }
+      spk_ring();
+    }
+    spk_pilots();
+  }
+}
+
+// ---------- small parts ----------
+module retainer() {
+  difference() {
+    union() {
+      cylinder(r = spk_ro, h = 3);
+      for (a = [90, 210, 330]) translate([r_s * cos(a), r_s * sin(a), 0]) cylinder(d = ear_d, h = 3);
+    }
+    translate([0, 0, -1]) cylinder(r = spk_d / 2 - spk_lip_w, h = 5);
+    for (a = [90, 210, 330])
+      translate([r_s * cos(a), r_s * sin(a), -1]) cylinder(d = 3.4, h = 5);
+  }
+}
+
+module clamp_bar() {
+  difference() {
+    translate([-clamp_w / 2, -clamp_len / 2, 0]) cube([clamp_w, clamp_len, bar_t]);
+    translate([0, -clamp_len / 2 - 1, 0]) rotate([-90, 0, 0]) cylinder(r = grip_r, h = clamp_len + 2);
+    for (s = [-1, 1]) translate([s * clamp_screw_x, 0, -1]) cylinder(d = 3.4, h = bar_t + 2);
+  }
+}
+
+// ---------- stand-ins (inner frame) ----------
+module sol_local() {   // origin at the nub tip, plunger axis pointing down (-Z); body and plunger shaft
+  translate([0, 0, -plunger_l]) cylinder(d = 6, h = plunger_l - stud_l);
+  difference() {
+    translate([-sol_in_plane / 2, -sol_across / 2, -(nub_out + sol_l)]) cube([sol_in_plane, sol_across, sol_l]);
+    for (sg = [-1, 1])   // mounting hole on each face (the second one is drilled by you)
+      translate([0, sg * sol_across / 2, -(nub_out + sol_hole2)]) rotate([90, 0, 0]) cylinder(d = sol_hole_d, h = 2 * sol_hole_depth, center = true);
+  }
+}
+
+module sol_placed() { sol_rot() translate([sx, sy, z_T]) rotate([0, tilt, 0]) sol_local(); }
+module stud_placed() { translate([sx, sy, z_T - stud_l]) cylinder(d = screw_d, h = stud_l); }
+
+module coupler() {   // local frame: origin on the axis at the stud base (the plunger face), Z up; M3 trap at the bottom, M4 trap at the top; the nut slots open to +X (M3) and -X (M4)
+  m3_af = nut_af + 0.3; m3_h = nut_t + 0.2;
+  m4_afp = m4_af + 0.3; m4_h = m4_t + 0.3;
+  z_m3 = cpl_floor; z_m3r = z_m3 + m3_h;
+  top = cpl_m4_z + m4_h + cpl_roof;
+  difference() {
+    union() {
+      cylinder(d = cpl_d, h = cpl_m4_z - 1.6 + 0.01);
+      translate([0, 0, cpl_m4_z - 1.6]) cylinder(d1 = cpl_d, d2 = cpl_head_d, h = 1.6);
+      translate([0, 0, cpl_m4_z]) cylinder(d = cpl_head_d, h = top - cpl_m4_z);
+    }
+    translate([0, 0, -1]) cylinder(d = 3.4, h = z_m3r + cpl_roof + 2);                                   // stud hole through floor, nut trap and roof
+    translate([0, 0, z_m3]) { cylinder(d = m3_af / cos(30), h = m3_h, $fn = 6); translate([0, -m3_af / 2, 0]) cube([cpl_d, m3_af, m3_h]); }
+    translate([0, 0, z_m3r + cpl_roof - 0.01]) cylinder(d = tens_d + 0.6, h = cpl_m4_z - z_m3r - cpl_roof + 0.02);   // cavity for the screw tip
+    translate([0, 0, cpl_m4_z]) rotate([0, 0, 180]) { cylinder(d = m4_afp / cos(30), h = m4_h, $fn = 6); translate([0, -m4_afp / 2, 0]) cube([cpl_head_d, m4_afp, m4_h]); }
+    translate([0, 0, cpl_m4_z - 1]) cylinder(d = tens_d + 0.5, h = top - cpl_m4_z + 2);                  // screw hole through the top
+  }
+}
+module coupler_m3() {   // hex body, one through bore: the plunger stud screws in from below (5 mm), the long M3 screw from above, no nut anywhere in the load path
+  difference() {
+    translate([0, 0, 0]) cylinder(d = m3c_af / cos(30), h = m3c_h, $fn = 6);
+    translate([0, 0, -1]) cylinder(d = m3c_bore, h = m3c_h + 2, $fn = 32);
+  }
+}
+module standoff_m() { translate([sx, sy, z_T - stud_l]) { if (link_style == "m3") coupler_m3(); else coupler(); } }   // viewer id "standoff"   // name kept for the viewer and collision parts: this is the coupler now
+module screw_m() {   // v16: M4 tensioner screw hanging from the arm. v20 ("m3"): long M3 screw from the coupler up to 4 mm into the arm
+  if (link_style == "m3") translate([sx, sy, arm_under + m3_arm_t - m3_screw_l]) cylinder(d = 3, h = m3_screw_l, $fn = 16);   // v20b: 25 mm screw, ends at the top of the arm (head not drawn)
+  else translate([sx, sy, arm_under - screw_below_arm]) cylinder(d = tens_d, h = screw_below_arm + 4);
+}
+module pincher() {   // local frame: origin at the mounting hole centre, Z along the plunger (nub end up), X across the holes, Y toward the open (lug) side
+  ix = sol_across + pn_tol; iy = sol_in_plane + pn_tol;
+  ox = ix / 2 + pn_wx; oy = iy / 2 + pn_wy;
+  yb = oy + 5;                                  // clamp bolt axis (along X)
+  nx0 = pn_slit / 2 + 1.4; nt = nut_t + nut_slack_t;    // nut tunnel in the +X lug (v20: more slack)
+  naf = nut_af + nut_slack_w; nr = naf / 2 / cos(30);
+  difference() {
+    union() {
+      translate([-ox, -oy, -pn_h / 2]) cube([2 * ox, 2 * oy, pn_h]);
+      for (s = [0, 1]) translate([s == 1 ? pn_slit / 2 : -pn_slit / 2 - pn_lug_t, oy - 0.01, -pn_h / 2]) cube([pn_lug_t, pn_lug_l + 0.01, pn_h]);
+    }
+    translate([-ix / 2, -iy / 2, -pn_h / 2 - 1]) cube([ix, iy, pn_h + 2]);                       // body opening
+    translate([-pn_slit / 2, 0, -pn_h / 2 - 1]) cube([pn_slit, oy + pn_lug_l + 1, pn_h + 2]);     // slit, opening to the lug tips
+    translate([-pn_slit / 2 - pn_lug_t - 1, yb, 0]) rotate([0, 90, 0]) cylinder(d = 3.4, h = 2 * pn_lug_t + pn_slit + 2, $fn = 24);   // clamp bolt (M3)
+    for (s = [-1, 1]) scale([s, 1, 1]) for (by = [-5, 5]) {   // v18: bracket bolts through the thick side walls (M3 x 8 from outside), slide-in nut pockets opening to the front / back face
+      translate([ix / 2 + 0.4, by, 0]) rotate([0, 90, 0]) cylinder(d = 3.4, h = pn_wx + 2, $fn = 24);
+      translate([ix / 2 + 1.2, by, 0]) rotate([0, 90, 0]) rotate([0, 0, 30]) cylinder(d = naf / cos(30), h = nt, $fn = 6);
+      translate([ix / 2 + 1.2, by < 0 ? -oy - 1 : by, -naf / 2]) cube([nt, (by < 0 ? by + oy + 1 : oy + 1 - by), naf]);
+    }
+    if (pn_wire_d > 0) translate([-pn_wire_w / 2, -iy / 2 - pn_wire_d, -pn_h / 2 - 1]) cube([pn_wire_w, pn_wire_d + 0.01, pn_h + 2]);   // v20: wire groove, -Y wall
+    translate([nx0, 0, 0]) {   // slide-in nut tunnel, open at the lug tip, hex end around the bolt
+      translate([0, yb, 0]) rotate([90, 0, 90]) linear_extrude(height = nt) polygon([for (a = [0 : 60 : 300]) [nr * cos(a), nr * sin(a)]]);
+      translate([0, yb, -naf / 2]) cube([nt, oy + pn_lug_l - yb + 1, naf]);
+    }
+  }
+  if (pn_bumps) for (s = [-1, 1]) translate([s * (ix / 2 - 0.01), 0, 0]) rotate([0, -s * 90, 0]) { cylinder(d = pn_bump_d, h = pn_bump_h - 0.5); translate([0, 0, pn_bump_h - 0.5 - 0.01]) cylinder(d1 = pn_bump_d, d2 = pn_bump_d - 1, h = 0.5); }
+}
+// ---------- v18 mount: ring + two L-brackets ----------
+// Frame "mech": origin on the spring axis at the solenoid mounting-hole height (nominal), X across, Y toward the back, Z up.
+mech_z = z_T - nub_out - sol_hole2;
+module mech_in() { translate([sx, sy, mech_z]) children(); }
+brk_ox = (sol_across + pn_tol) / 2 + pn_wx;           // ring outer face
+brk_web_y0 = -(sol_in_plane + pn_tol) / 2 - pn_wy - 0.5;   // web starts just in front of the ring
+brk_zk = in_h + lid_t - mech_z;                       // key base underside, relative
+module lbracket() {   // +X bracket, assembled position
+  top = brk_flange_z0 + brk_t;
+  fl_x0 = post_dx - 3.5;
+  fl_y0 = post_dy - 7.2;
+  fl_y1 = post_dy + brk_slot_back + brk_slot_w / 2 + 1.5;   // v20
+  difference() {
+    union() {
+      translate([brk_ox, brk_web_y0, brk_vz_lo - 5.5]) cube([brk_t, 9 - brk_web_y0, top - brk_vz_lo + 5.5]);                       // web, ring end (v20: reaches down to the lower end of the channels)
+      translate([brk_ox, fl_y0, top - 8]) cube([brk_t, brk_web_y0 - fl_y0 + 0.01, 8]);                  // rail along the flange edge (8 tall)
+      translate([fl_x0, fl_y0, brk_flange_z0]) cube([brk_ox + brk_t - fl_x0, fl_y1 - fl_y0 + 0.01, brk_t]);   // flange with the stud slot (v20: runs a little past the web so the slot can go further back)
+    }
+    for (by = [-5, 5]) hull() for (z = [brk_vz_lo, brk_vz_hi]) translate([brk_ox - 1, by, z]) rotate([0, 90, 0]) cylinder(d = 3.4, h = brk_t + 2, $fn = 24);   // vertical channels (plunger depth)
+    hull() for (d = [-brk_slot_fwd, brk_slot_back]) translate([post_dx, post_dy + d, brk_flange_z0 - 1]) cylinder(d = brk_slot_w, h = brk_t + 2, $fn = 24);          // lengthways channel
+  }
+}
+module m_ring() { translate([0, 0, ring_dz]) pincher(); }
+module m_brackets() { lbracket(); mirror([1, 0, 0]) lbracket(); }
+module m_hardware() {   // M3 bolts and nuts, plus the studs, as stand-ins
+  for (s = [-1, 1]) {
+    translate([s * post_dx, post_dy, brk_zk - stud_below]) cylinder(d = 3, h = stud_below, $fn = 16);                                  // key stud
+    translate([s * post_dx, post_dy, brk_flange_z0 - 2.4]) cylinder(d = 5.5 / cos(30), h = 2.4, $fn = 6);                              // nut under the flange
+    translate([s * post_dx, post_dy, brk_flange_z0 + brk_t]) cylinder(d = 5.5 / cos(30), h = 2.4, $fn = 6);                            // nut above the flange
+    for (by = [-5, 5]) translate([s * (brk_ox + brk_t), by, ring_dz]) rotate([0, s * 90, 0]) {                                          // M3 x 8 bolts (head outside)
+      cylinder(d = 5.5 / cos(30), h = 2, $fn = 6);
+      translate([0, 0, -8]) cylinder(d = 3, h = 8.01, $fn = 16);
+    }
+  }
+}
+module print_ring() { translate([0, 0, pn_h / 2]) pincher(); }
+module print_bracket_r() { translate([0, 0, brk_ox + brk_t]) rotate([0, 90, 0]) lbracket(); }
+module print_bracket_l() { translate([0, 0, brk_ox + brk_t]) rotate([0, -90, 0]) mirror([1, 0, 0]) lbracket(); }
+module print_lid() { translate([0, out_l, lid_t]) rotate([180, 0, 0]) lid(); }
+module link() { standoff_m(); screw_m(); }
+
+// ---------- board and speaker stand-ins (each its own part) ----------
+// Board frame: origin at the far-end, DAC-side bottom corner of the breadboard (x = bd_x, y = bd_y, z = pad_h).
+// u runs from the solenoid-driver-side long edge across; v runs from the far end toward the USB end.
+function bx(u) = board_w - u;
+module on_board() { translate([bd_x, bd_y, pad_h]) children(); }
+module bb_slab_placed() on_board() bb_slab();
+module ubox(u0, u1, v0, v1, z0, h) { translate([bx(u1), v0, z0]) cube([u1 - u0, v1 - v0, h]); }
+
+module bb_slab() {
+  difference() {
+    cube([board_w, board_l, bb_t]);
+    for (y = bump_long) translate([board_w - bump, y, bb_t / 2 - bump_h / 2 - 0.01]) cube([bump + 0.1, bump_w, bump_h + 0.02]);   // slots, driver side
+    for (x = bump_end) translate([x, board_l - bump, bb_t / 2 - bump_h / 2 - 0.01]) cube([bump_w, bump + 0.1, bump_h + 0.02]);   // slots, USB end
+  }
+}
+module bb_bumps() {
+  for (y = bump_long) translate([-bump, y, bb_t / 2 - bump_h / 2]) cube([bump + 0.01, bump_w, bump_h]);
+  for (x = bump_end) translate([x, -bump, bb_t / 2 - bump_h / 2]) cube([bump_w, bump + 0.01, bump_h]);
+}
+
+module pico_placed() { translate([bd_x + bx(pico_u), bd_y + board_l - 25.5 + pico_flush, pad_h + bb_t + hdr_h]) children(); }
+module pico_body() {
+  if (pico_mesh) import("pico_w_full.stl");
+  else { translate([-10.5, -25.5, 0]) cube([21, 51, 1]); translate([-4, 22, 0]) cube([8, 4.7, 3]); }
+}
+module pico_box() { translate([-10.5, -25.5, 0]) cube([21, 51, 1]); translate([-4, 22, 0]) cube([8, 4.7, 3.5]); }   // for collision checks
+module pico_pins() pico_placed() {
+  for (sd = [-1, 1]) {
+    translate([sd * 8.89 - 1.27, -25.4, -hdr_h]) cube([2.54, 50.8, hdr_h]);
+    for (i = [0 : 19]) translate([sd * 8.89 - 0.32, -24.13 + i * 2.54 - 0.32, -hdr_h]) cube([0.64, 0.64, hdr_h + 1 + pin_above]);
+  }
+}
+
+module driver() on_board() {   // solenoid driver module: PCB (running out under the terminal blocks) and two MOSFETs
+  ubox(-term_out, 27, 8, 8 + 2 * term_w, drv_z0, mod_t);
+  ubox(5, 11, 11, 17, drv_z0 + mod_t, 2.5);
+  ubox(5, 11, 18.5, 24.5, drv_z0 + mod_t, 2.5);
+}
+module terminals() on_board() {   // two screw terminal blocks, each 10 out from the edge, 9 along it, 11 high
+  for (k = [0, 1]) ubox(-term_out, 0, 8 + k * term_w, 8 + (k + 1) * term_w, drv_z0 + mod_t, term_h);
+}
+module dac() on_board() {   // DAC module (black PCB with two header strips)
+  ubox(30.5, 52.5, 1, 20, dac_z0, mod_t);
+  ubox(30.5, 33, 1.5, 19.5, dac_z0 + mod_t, 2.5);
+  ubox(50, 52.5, 1.5, 19.5, dac_z0 + mod_t, 2.5);
+}
+module jst() on_board() ubox(38, 46.5, -1.5, 6.5, dac_z0 + mod_t, 6);   // speaker JST socket, overhangs the far end by about 1.5 mm
+module cap() on_board() translate([bx(4), 66.5, bb_t]) cylinder(d = 7, h = board_h_max - bb_t);   // electrolytic, upright, tops at board_h_max
+module usb_plug() pico_placed() {   // v14: right-angle micro-USB plug, the cable leaves sideways to the right (+X), toward the clamp side
+  translate([-3.75, 26.7, 1.85 - 1.3]) cube([7.5, 6, 2.6]);                   // metal shell in the Pico's port
+  translate([-5, 26.7 + 6 - 0.01, 1.85 - 3.5]) cube([14, plug_len - 1.2 - 6 + 0.01, 7]);   // overmould with the elbow, 14 across, 7 high
+  translate([8.99, 26.7 + 6 + (plug_len - 1.2 - 6) / 2, 1.85]) rotate([0, 90, 0]) cylinder(d = cable_d, h = 12);   // cable stub leaving to the right
+}
+
+spk_z0 = in_h - gasket - spk_rim_t;      // underside of the lip
+spk_zb = in_h - gasket - spk_depth;      // bottom of the magnet
+module spk_lip()  translate([spk_cx, spk_cy, spk_z0]) difference() {   // flange ring
+  cylinder(d = spk_d, h = spk_rim_t);
+  translate([0, 0, -0.01]) cylinder(d = spk_cone_d0, h = spk_rim_t + 0.02);
+}
+module spk_body() translate([spk_cx, spk_cy, 0]) {   // basket cone narrowing to the 40 mm pot
+  z_neck = in_h - gasket - spk_neck_depth;
+  z_pot = in_h - gasket - spk_pot_depth;
+  translate([0, 0, z_neck]) cylinder(d1 = spk_body_d, d2 = spk_cone_d0, h = spk_z0 - z_neck);
+  translate([0, 0, z_pot]) cylinder(d = spk_body_d, h = z_neck - z_pot + 0.01);
+}
+module spk_mag()  translate([spk_cx, spk_cy, spk_zb]) cylinder(d = spk_mag_d, h = mag_h + 0.01);   // reaches the full depth
+module spk_env()  translate([spk_cx, spk_cy, spk_zb]) cylinder(d = spk_body_d, h = spk_depth);   // conservative keep-out: the old 40 mm cylinder
+module spk_ghost() {   // conservative envelope for collision checks: the 40 mm body all the way down
+  spk_lip();
+  translate([spk_cx, spk_cy, spk_zb]) cylinder(d = spk_body_d, h = spk_depth - spk_rim_t + 0.01);
+}
+module board_all() {
+  bb_slab(); bb_bumps();
+  pico_placed() pico_box(); pico_pins();
+  driver(); terminals(); dac(); jst(); cap();
+}
+module ghosts() {
+  color("lightgray", 0.5) { bb_slab(); bb_bumps(); }
+  color("seagreen", 0.6) pico_placed() pico_body();
+  color("black", 0.6) pico_pins();
+  color("royalblue", 0.6) { driver(); terminals(); }
+  color("dimgray", 0.6) { dac(); }
+  color("white", 0.6) jst();
+  color("darkgreen", 0.6) cap();
+  color("gray", 0.5) usb_plug();
+  color("green", 0.35) { spk_lip(); spk_body(); spk_mag(); sol_placed(); }
+  color("red") stud_placed();
+  color("orange", 0.6) standoff_m();
+  color("magenta") screw_m();
+}
+
+module assembly() {
+  base();
+  translate([0, 0, floor_t + in_h + explode]) lid();
+  translate([wall + usb_x, wall + (clamp_y0 + clamp_len / 2), floor_t + usb_z + explode / 2]) clamp_bar();
+  translate([wall + spk_cx, wall + spk_cy, floor_t + in_h - ring_h - 3 - explode / 2]) retainer();
+  if (show_ghosts) translate([wall, wall, floor_t]) ghosts();
+  translate([wall, wall, floor_t]) mech_in() { color("white") m_ring(); color("royalblue") m_brackets(); color("silver") m_hardware(); }
+  if (show_key) translate([wall + kx0, wall + ky0, out_h + explode * 1.6]) { key_blue(); key_dark(); key_acc(); key_ivory(); }
+}
+
+// ---------- output ----------
+if (part == "assembly") assembly();
+else if (part == "base") base();
+else if (part == "lid") translate([0, out_l, lid_t]) rotate([180, 0, 0]) lid();   // printed top-face down
+else if (part == "clamp") translate([0, 0, bar_t]) rotate([180, 0, 0]) clamp_bar();
+else if (part == "retainer") retainer();
+else if (part == "coupler") coupler();
+// v18 print parts
+else if (part == "plate_mount") {   // ring + both brackets + coupler on one bed (about 1 h)
+  translate([30, 30, 0]) print_ring(); translate([75, 50, 0]) print_bracket_r(); translate([120, 50, 0]) print_bracket_l(); translate([160, 30, 0]) coupler_m3();
+}
+else if (part == "coupler_m3") coupler_m3();
+else if (part == "plate_all") {     // lid (turned 90 degrees) + ring + both brackets on one 220 x 220 bed
+  translate([out_l + 10, 5, 0]) rotate([0, 0, 90]) print_lid();
+  translate([40, 125, 0]) print_ring(); translate([85, 150, 0]) print_bracket_r(); translate([130, 150, 0]) print_bracket_l(); translate([170, 125, 0]) coupler_m3();
+}
+else if (part == "ring") print_ring();
+else if (part == "bracket_r") print_bracket_r();
+else if (part == "bracket_l") print_bracket_l();
+else if (part == "mech_exploded") { translate([0, 0, 0]) m_ring(); translate([34, 0, 6]) lbracket(); translate([-34, 0, 6]) mirror([1, 0, 0]) lbracket(); }
+else if (part == "mech") { m_ring(); m_brackets(); m_hardware(); }
+else if (part == "v_mech_ring") translate([wall, wall, floor_t]) mech_in() m_ring();
+else if (part == "v_mech_brackets") translate([wall, wall, floor_t]) mech_in() m_brackets();
+else if (part == "v_mech_hw") translate([wall, wall, floor_t]) mech_in() m_hardware();
+else if (part == "c_mech_ring") translate([wall, wall, floor_t]) mech_in() m_ring();
+else if (part == "c_mech_brackets") translate([wall, wall, floor_t]) mech_in() m_brackets();
+else if (part == "pincher") translate([0, 0, pn_h / 2]) pincher();   // v17 draft, printed upright so the layers wrap the ring
+// lid template: just the part of the lid under the key base (screw holes, nut pockets, seat ring, solenoid window), for a quick fit check against the real key base
+else if (part == "lid_template") translate([0, out_l, lid_t]) rotate([180, 0, 0])
+  intersection() { lid(); translate([wall + kx0 - 4, wall + ky0 - 4, 0]) cube([key_w + 8, key_l + 8, 30]); }
+// pocket test: a piece of the floor around the cradle pocket, to check the plate fit before printing the base
+else if (part == "pocket_test") difference() {
+  translate([wall + sx - 26, wall + sy - 28, 0]) cube([52, 56, floor_t]);
+  translate([wall, wall, floor_t]) cradle_pocket();
+}
+else if (part == "cradle_part") translate([-sx, -sy, plate_t]) { cradle(); cradle_plate(); }   // the cradle on its plate, print this and glue it into the floor pocket
+else if (part == "cradle_solo") translate([-sx, -sy, 2]) { cradle(); cradle_plate(); }   // standalone test print
+// assembled-position exports for the web viewer
+else if (part == "v_base") base();
+else if (part == "v_cradle") translate([wall, wall, floor_t]) { cradle(); if (cradle_separate) cradle_plate(); }
+else if (part == "v_lid") translate([0, 0, floor_t + in_h]) lid();
+else if (part == "v_clamp") translate([wall + usb_x, wall + (clamp_y0 + clamp_len / 2), floor_t + usb_z]) clamp_bar();
+else if (part == "v_retainer") translate([wall + spk_cx, wall + spk_cy, floor_t + in_h - ring_h - 3]) retainer();
+else if (part == "v_bb") translate([wall, wall, floor_t]) bb_slab_placed();
+else if (part == "v_bb_bumps") translate([wall, wall, floor_t]) on_board() bb_bumps();
+else if (part == "v_pico") translate([wall, wall, floor_t]) pico_placed() pico_body();
+else if (part == "v_pico_pins") translate([wall, wall, floor_t]) pico_pins();
+else if (part == "v_driver") translate([wall, wall, floor_t]) driver();
+else if (part == "v_terminals") translate([wall, wall, floor_t]) terminals();
+else if (part == "v_dac") translate([wall, wall, floor_t]) dac();
+else if (part == "v_jst") translate([wall, wall, floor_t]) jst();
+else if (part == "v_cap") translate([wall, wall, floor_t]) cap();
+else if (part == "v_usb") translate([wall, wall, floor_t]) usb_plug();
+else if (part == "v_spk_lip") translate([wall, wall, floor_t]) spk_lip();
+else if (part == "v_spk_body") translate([wall, wall, floor_t]) spk_body();
+else if (part == "v_spk_mag") translate([wall, wall, floor_t]) spk_mag();
+else if (part == "v_spk_env") translate([wall, wall, floor_t]) spk_env();
+else if (part == "v_sol") translate([wall, wall, floor_t]) sol_placed();
+else if (part == "v_stud") translate([wall, wall, floor_t]) stud_placed();
+else if (part == "v_standoff") translate([wall, wall, floor_t]) standoff_m();
+else if (part == "v_screw") translate([wall, wall, floor_t]) screw_m();
+else if (part == "v_key_blue") translate([wall + kx0, wall + ky0, out_h]) key_blue();
+else if (part == "v_key_dark") translate([wall + kx0, wall + ky0, out_h]) key_dark();
+else if (part == "v_key_acc") translate([wall + kx0, wall + ky0, out_h]) key_acc();
+else if (part == "v_key_ivory") translate([wall + kx0, wall + ky0, out_h]) key_ivory();
+// separate stand-ins for collision checks (outer frame)
+else if (part == "c_sol") translate([wall, wall, floor_t]) sol_placed();
+else if (part == "c_link") translate([wall, wall, floor_t]) link();
+else if (part == "c_stud") translate([wall, wall, floor_t]) stud_placed();
+else if (part == "c_standoff") translate([wall, wall, floor_t]) standoff_m();
+else if (part == "c_screw") translate([wall, wall, floor_t]) screw_m();
+else if (part == "c_pico") translate([wall, wall, floor_t]) pico_placed() pico_box();
+else if (part == "c_board") translate([wall, wall, floor_t]) board_all();
+else if (part == "c_spk") translate([wall, wall, floor_t]) spk_ghost();
+// interior view without lid and key
+else if (part == "inner") { base(); translate([wall, wall, floor_t]) ghosts(); }
+// interior and section views for checking
+else if (part == "inner") { base(); translate([wall, wall, floor_t]) ghosts(); }
+else if (part == "section") difference() { assembly(); translate([-1, wall + sy, -1]) cube([300, 300, 300]); }
