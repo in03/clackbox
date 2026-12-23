@@ -1,7 +1,7 @@
 # Build guide
 
-How to put a Clackbox together, from a bare Pico W to a finished box. If you only want to see it work first,
-use the [simulator](../README.md#try-it-in-a-minute-no-hardware-needed). No hardware needed.
+From a bare Pico W to a finished box. To try it first without any hardware, use the
+[simulator](../README.md#try-it-without-hardware).
 
 ## Parts
 
@@ -28,10 +28,10 @@ use the [simulator](../README.md#try-it-in-a-minute-no-hardware-needed). No hard
    uvx mpremote reset
    ```
 
-   `uvx mpremote` with no arguments opens a REPL, handy for seeing print output and errors.
+   Running `uvx mpremote` with no arguments opens a REPL, where you can see output and errors.
 3. Join the Wi-Fi **Clackbox** (password `morsecode`) and open **http://192.168.4.1**.
 
-If your home Wi-Fi is easier, set `WIFI_MODE = "sta"` plus `STA_SSID` and `STA_PASSWORD` in `config.py`.
+To use your home Wi-Fi instead, set `WIFI_MODE = "sta"` plus `STA_SSID` and `STA_PASSWORD` in `config.py`.
 It falls back to the Clackbox network if it can't connect.
 
 ## 2. Wire it up
@@ -70,10 +70,10 @@ A USB power bank is the easy first option. For a battery, feed VSYS through a Sc
 
 ## 3. Test on the bench (no key or solenoid yet)
 
-You can prove most of the box with just the Pico, jumper wires and a speaker.
+You can test most of it with just the Pico, jumper wires and a speaker.
 
 1. In `config.py` set `LOOPBACK = True`. If you are using a PWM speaker rather than an I2S amp, also set `AUDIO = "pwm"` and wire the speaker as above.
-2. Optionally jumper **GP16 to GP0**. This fakes the solenoid-to-key link, so the Pico "taps" its own key input.
+2. Optionally jumper **GP16 to GP0**. This stands in for the solenoid and key, so the Pico "taps" its own input.
 3. Send some text from the page. The speaker beeps and the onboard LED flashes in Morse, straight from the sender, so no key, solenoid or jumper is needed (`TX_BEEP_DIRECT = True`). With the jumper fitted, the "Key input closed N times" counter under **Advanced** on the Morse to text tab also rises as the box sends, which proves the key-input path.
 4. Receive test: touch a wire from GND to GP0 in taps. Text appears on the page. Hold 2 s and release to backspace one letter, 3 s to delete the last word (the Clear button clears everything). The pitch steps at each point, and after you release you hear a short chirp that comes back down to the home note.
 
@@ -81,7 +81,7 @@ When the real key and solenoid are fitted, set `LOOPBACK = False` and remove the
 
 ## 4. Tune the solenoid
 
-- **`TX_WPM`**: sending speed. Start at 8 to 10. Solenoids need time to move and return.
+- **`TX_WPM`**: sending speed. Start at 8 to 10, because solenoids need time to move and return.
 - **`SOL_TRIM_MS`**: if dashes and dots look wrong (the solenoid releases late), try -10 to -30.
 - Beeps from the sender are **direct** by default (`TX_BEEP_DIRECT = True`), so they stay in time whatever the key does. Set it to `False` to make the beep follow the key's contact instead.
 

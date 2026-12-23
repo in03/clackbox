@@ -1,21 +1,20 @@
 # The box, in 3D
 
-Every design that was tried, with its OpenSCAD source and STL files. About 35 numbered
-revisions happened between 1 and 22 December 2026. Only the latest of each family gets a
-folder; the earlier revisions are in [`history/`](history/).
+OpenSCAD source and STL files for each design. Each folder has the latest version of that
+design, and older revisions are in [`history/`](history/).
 
-**Printing one? Use [`f1-line-drive/`](f1-line-drive/).** It's the final design.
+To print one, use [`f1-line-drive/`](f1-line-drive/). It is the final design.
 
-| Folder | Latest | How the key is worked | Status |
+| Folder | Version | How it moves the key | Status |
 | --- | --- | --- | --- |
-| [`f1-line-drive/`](f1-line-drive/) | F1b mechanism, F1c / F1d fixes | Solenoid flat in the base pulls a braided fishing line over a sheave | **Final.** F1b was the final variant; F1c and F1d fix its print file, nuts and screws |
-| [`g1-direct-drive/`](g1-direct-drive/) | G1 | Solenoid upright in the lid, pushing the arm directly | Modelled and sliced, **never printed** |
-| [`d1-dual-solenoid/`](d1-dual-solenoid/) | D1 | Two solenoids | **Never tested.** The tails were too long and poked through the base |
-| [`v22-lid-mount/`](v22-lid-mount/) | v22 | Solenoid in a printed ring, on brackets from the key's studs | Good in theory, **not enough force**: where it met the arm, leverage worked against it |
-| [`v16-cradle/`](v16-cradle/) | v16b | Solenoid in a cradle, linked to the arm through a coupler | **Dropped.** Too hard to integrate, and the long mechanical chain was too weak at the cradle |
-| [`mk2-concept/`](mk2-concept/) | Mk2c | All-printed key; reuses the lid-mount idea with a better placement | **Concept only, untested.** Might become a fully 3D printed variant one day |
+| [`f1-line-drive/`](f1-line-drive/) | F1b mechanism, F1c / F1d fixes | Solenoid in the base pulls braided fishing line over a pulley | **Final.** F1c and F1d are small fixes to F1b |
+| [`g1-direct-drive/`](g1-direct-drive/) | G1 | Solenoid upright in the lid, pushing the arm directly | Sliced, never printed |
+| [`d1-dual-solenoid/`](d1-dual-solenoid/) | D1 | Two solenoids | Never tested. The tails were too long and stuck out through the base |
+| [`v22-lid-mount/`](v22-lid-mount/) | v22 | Solenoid in a printed ring, on brackets from the key's studs | Not enough force where it met the arm |
+| [`v16-cradle/`](v16-cradle/) | v16b | Solenoid in a cradle, linked to the arm through a coupler | Too hard to fit together, and weak at the cradle |
+| [`mk2-concept/`](mk2-concept/) | Mk2c | Key printed from scratch, with the solenoid better placed | Not tested. Might become a fully printed version later |
 
-To look around them without installing anything, use the
+You can look at them in the browser with the
 [3D viewers](https://in03.github.io/clackbox/).
 
 ## Using the files
@@ -34,5 +33,5 @@ To look around them without installing anything, use the
 
 [`history/`](history/) holds the earlier `.scad` revisions, the
 [changelog](history/CHANGELOG.md) and the [measurements](history/MORSE_MEASUREMENTS.md).
-These are working notes written as things happened, so file paths in them refer to the
+They are working notes, so file paths in them point to the
 original working folder.

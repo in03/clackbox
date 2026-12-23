@@ -1,7 +1,7 @@
 # Remote play
 
-Lets someone far away tap your box's key and use the app, for example a friend on a video call. The box itself
-never goes on the internet. It stays on its USB cable, and your computer's browser is the go-between.
+Someone far away, such as a friend on a video call, can use the page and tap your box's key. The box itself is never
+on the internet. It stays on its USB cable and your computer's browser passes messages back and forth.
 
 ```
  Friend's browser  <--- WebRTC (PeerJS) --->  your browser  <--- USB serial --->  box
@@ -10,7 +10,7 @@ never goes on the internet. It stays on its USB cable, and your computer's brows
 
 ## Using it
 
-1. Plug the box into your computer by USB. Open **[clackbox.trevatt.co](https://clackbox.trevatt.co)** in **Chrome or Edge** (Web Serial needs them, and needs `https`, so it can't run from `http://192.168.4.1`). Close Thonny and `mpremote` first: only one program can have the port.
+1. Plug the box into your computer by USB. Open **[clackbox.trevatt.co](https://clackbox.trevatt.co)** in **Chrome or Edge** (Web Serial needs them, and needs `https`, so it can't run from `http://192.168.4.1`). Close Thonny and `mpremote` first: only one program can use the port.
 2. Press **Connect my box**, pick the Pico, then **Share with a friend**. You get a 6-character code and a link.
 3. Your friend opens the link (any browser, phone included) or types the code. A bar shows "Friend connected" with a Disconnect button.
 

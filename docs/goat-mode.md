@@ -1,8 +1,8 @@
 # Goat mode
 
-Swap the beep for a goat. Beeps play a recorded clip instead of a sine wave, and a sine/goat toggle appears beside the volume fader.
+Goat mode replaces the beep with a goat. Beeps play a recorded clip instead of a sine wave, and a sine/goat toggle appears beside the volume fader.
 
-It needs a clip on the Pico, which this repository can't ship: get a clip you're allowed to use (CC0 or public domain, or your own), trim it the way you want it (the tool doesn't edit it) and run:
+The repository does not include a clip. Get one you're allowed to use (CC0 or public domain, or your own), trim it how you want it (the tool doesn't edit it) and run:
 
 ```bash
 uv run tools/make_goat.py clip.mp3
@@ -17,7 +17,7 @@ Anything but WAV needs ffmpeg. Goat mode needs I2S audio (`AUDIO = "i2s"`), and 
   key is an endless "baaaa". Flipping the goat switch on plays the **whole** clip once as a preview.
 - Pick the loop section with `--loop START END` (seconds into your clip), somewhere steady like the middle of the bleat.
   Leave it out and the tool picks the loudest, steadiest stretch and tells you where. It nudges the end so the join doesn't
-  click and blends the last 40 ms of the loop into the audio before its start (`--blend MS` changes that; longer hides the
+  click and blends the last 40 ms of the loop into the audio before its start (`--blend MS` changes that, and longer hides the
   join better). Everything else in the clip is left exactly as it was.
 - For the best loop, pick a stretch where the pitch and loudness hold fairly steady and make it longer rather than
   shorter: a very short loop turns into an audible buzz or pulse.
