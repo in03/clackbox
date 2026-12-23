@@ -27,7 +27,7 @@ prints each one. Use the "Practice key" button (or hold Space) to test decoding 
 2. Copy everything in `firmware/` onto the Pico. `main.py` runs on every power-up. Either use Thonny
    (open each file, File > Save as > Raspberry Pi Pico), or with uv, from this folder (Pico plugged in):
    ```
-   uvx mpremote cp firmware/config.py firmware/morse.py firmware/app.py firmware/server.py firmware/hw_pico.py firmware/audio.py firmware/goatfmt.py firmware/scales.py firmware/guard.py firmware/index.html firmware/tones.html firmware/main.py :
+   uvx mpremote cp firmware/config.py firmware/morse.py firmware/app.py firmware/server.py firmware/hw_pico.py firmware/audio.py firmware/goatfmt.py firmware/scales.py firmware/guard.py firmware/link.py firmware/index.html firmware/tones.html firmware/main.py :
    uvx mpremote reset
    ```
    (`uvx mpremote` with no arguments gives a REPL, handy for seeing print output and errors.)
