@@ -28,11 +28,8 @@
   <img src="docs/photos/clackbox.jpg" alt="The finished Clackbox: a white printed box with a telegraph key bolted to the lid" width="720">
 </p>
 
-Clackbox is a telegraph key mounted on a box with a Raspberry Pi Pico W inside. Type a message on your phone and a
-solenoid works the key to send it in Morse, with a beep for each dot and dash. Tap the key yourself and the letters
-show up on the page.
-
-I made it as a Christmas present for my dad.
+**Clackbox is a telegraph key mounted on a box with a Raspberry Pi Pico W inside. Type a message on your phone and a
+solenoid actuates the key to send it in Morse. Tap the key yourself and the letters show on the page.**
 
 ## Features
 
@@ -51,6 +48,15 @@ I made it as a Christmas present for my dad.
     <td align="center"><img src="docs/app-morse-to-text.png" width="300" alt="Morse to text tab: the letters HI have been decoded from key taps"><br><sub>Reading taps from the key</sub></td>
   </tr>
 </table>
+
+## Why
+
+I made it as a Christmas present for my Dad. (Merry Christmas Dad! ✝️🎁)
+He likes vintage tech and handmade gifts. This seemed like a good challenge for me and a good gift for him.
+
+Our agreement was second hand gifts this year, so the Soviet key was important. [I bought mine here](https://ebay.io/m/qcB33P).
+In reality, any straight key should work with some design changes. I'm working on a variant that supports [a printed key](https://in03.github.io/clackbox/mk2c.html).
+
 
 ## Try it without hardware
 
@@ -184,11 +190,13 @@ docs/       guides and images
 No. Only remote play does, and only on the two computers involved.
 
 **Can I use my own key?**
-Yes, if it closes a contact when pressed and the solenoid is strong enough to move its lever. A small hand key is the
-easiest place to start.
+Yes, if it closes a contact when pressed and the solenoid is strong enough to move its lever.
+A small hand key is the easiest place to start.
 
 **Will it teach me Morse?**
-It helps you get a feel for the rhythm. It is not a course, and the timing is not set up for exam practice.
+With timing tuned to real standards, it could be a useful tool to supplement training, but this is an experimental
+toy more than a grounded teaching tool. You might consider checking out [Morse Pi](https://nerd-or-geek.org/Morse-Pi/)
+if you are interested in something more aligned with real training. 
 
 ## Licence
 
