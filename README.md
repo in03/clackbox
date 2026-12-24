@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/banner.png" alt="Clackbox: a telegraph key that types back" width="100%">
+  <img src="docs/banner.png" alt="Clackbox" width="100%">
 </p>
 
 <p align="center">
