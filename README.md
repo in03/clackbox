@@ -42,16 +42,13 @@ solenoid actuates the key to send it in Morse. Tap the key yourself and the lett
 - Restarts itself if it hangs, and limits how long the solenoid can stay on
 - Can bleat like a goat instead of beeping ([goat mode](docs/goat-mode.md))
 
-<p align="center">
-  <a href="https://in03.github.io/clackbox/demo.mp4"><img src="docs/demo-thumb.jpg" alt="Demo video of the app and the key" width="720"></a>
-  <br>
-  <a href="https://in03.github.io/clackbox/demo.mp4">See it in action</a> (1 minute, with sound)
-</p>
-
 <table>
   <tr>
     <td align="center"><img src="docs/app-text-to-morse.png" width="300" alt="Text to Morse tab: a message is being sent, the current letter and its dots and dashes are shown"><br><sub>Sending a message</sub></td>
     <td align="center"><img src="docs/app-morse-to-text.png" width="300" alt="Morse to text tab: the letters HI have been decoded from key taps"><br><sub>Reading taps from the key</sub></td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2"><a href="https://in03.github.io/clackbox/demo.mp4"><img src="docs/demo-thumb.jpg" width="620" alt="Demo video of the app and the key"></a><br><sub><a href="https://in03.github.io/clackbox/demo.mp4">See it in action</a> (1 minute, with sound)</sub></td>
   </tr>
 </table>
 
