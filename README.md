@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <em>Type a message and a real Morse key taps it out. Tap the key and your words appear on screen.</em>
+  <em>A Soviet telegraph key with Wi-Fi. Type and it taps, tap and it types.</em>
 </p>
 
 <p align="center">
