@@ -1,6 +1,6 @@
-# Publishes the 3D models of the printed case (site/box/) to GitHub Pages.
+# Publishes site/box/ (the 3D models of the printed case and the demo video) to GitHub Pages.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
-name: Publish 3D models
+name: Publish 3D models and demo
 
 on:
   push:

@@ -133,6 +133,8 @@ css.textContent = `
 @media(max-width:360px){#rbar{font-size:13px}#rbar b{font-size:15px;letter-spacing:.1em}#rbar .who{padding:5px 8px;gap:6px}#rbar .btn{font-size:13px}#rrtt{display:none}}
 body.viewonly #simkey,body.viewonly #send,body.viewonly #stop,body.viewonly #clr,body.viewonly #rxclr{opacity:.45}
 body.viewonly #msg{caret-color:transparent}
+#sheet .sbody h2{padding-right:96px}
+#sheet .gh{position:absolute;top:18px;right:16px;padding:4px 10px;border:1px solid #9a8450;border-radius:14px;color:#5a4620;text-decoration:none;font-size:13px;line-height:1.4}
 `;
 document.head.appendChild(css);
 
@@ -520,4 +522,17 @@ addEventListener("DOMContentLoaded", () => {
       "<p>Only one of you has control at a time. The other screen follows along, and <b>Take control</b> passes it over.</p>"]);
     if (hmode) helpDraw();                              // the first-visit tour is already open: refresh its step dots
   } catch (e) {}
+});
+
+/* A link to the source on the help sheet. It lives here, not in the box's page, because the box's Wi-Fi has no internet.
+   The sheet is redrawn on every step of the tour, so put the link back each time. */
+addEventListener("DOMContentLoaded", () => {
+  const sheet = document.getElementById("sheet");
+  if (!sheet) return;
+  const add = () => {
+    if (!sheet.firstChild || sheet.querySelector(".gh")) return;
+    sheet.insertAdjacentHTML("afterbegin", '<a class="gh" href="https://github.com/in03/clackbox" target="_blank" rel="noopener">GitHub &#8599;</a>');
+  };
+  new MutationObserver(add).observe(sheet, { childList: true });
+  add();
 });
