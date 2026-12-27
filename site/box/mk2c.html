@@ -1,3 +1,6 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morse Key Mk2c</title>
 <meta name="claude:search" content="Interactive 3D model of the Mk2c concept morse key: a solenoid lying flat drives the camelback key through a bell crank, with a volume encoder. Press slider, orbit, explode, section cut and show or hide parts.">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -110,6 +113,7 @@
     #view { height: 62vh; min-height: 320px; }
   }
 </style>
+<link rel="stylesheet" href="viewer-mobile.css">
 
 <div class="wrap">
   <header>
@@ -456,3 +460,4 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 document.getElementById('loading').remove();
 (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
 </script>
+<script src="viewer-mobile.js"></script>

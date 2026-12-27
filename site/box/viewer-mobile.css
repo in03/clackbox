@@ -1,0 +1,56 @@
+/* Shared by the 3D viewer pages: fits them to phones and touch screens. */
+[hidden] { display: none !important; }
+body { margin: 0; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+
+/* Phones and narrow windows: the model stays on screen and the panel scrolls under (or beside) it. */
+@media (max-width: 860px), (pointer: coarse) and (max-height: 560px) {
+  html, body { height: 100%; overflow: hidden; }
+  body {
+    height: 100dvh;
+    padding-top: max(8px, env(safe-area-inset-top, 0px));
+    padding-bottom: max(8px, env(safe-area-inset-bottom, 0px));
+    padding-left: max(8px, env(safe-area-inset-left, 0px));
+    padding-right: max(8px, env(safe-area-inset-right, 0px));
+  }
+  .wrap { height: 100%; display: flex; flex-direction: column; gap: 8px; max-width: none; }
+  header h1 { font-size: 1.1rem; }
+  header p { margin: 0; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .layout {
+    flex: 1; min-height: 0; height: auto; gap: 8px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 55fr) minmax(0, 45fr);
+    align-items: stretch;
+  }
+  .stage { display: flex; min-height: 0; }
+  #view { flex: 1 1 0; height: auto; min-height: 0; min-width: 0; overflow: hidden; }
+  .panel { min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; padding: 8px 10px; }
+  .views { left: 6px; top: 6px; right: 6px; }
+  .hint { left: 8px; right: 8px; bottom: 6px; font-size: 11px; }
+}
+
+/* Phone held sideways: panel beside the model. */
+@media (orientation: landscape) and (max-height: 560px) and (pointer: coarse) {
+  header { display: none; }
+  .layout { grid-template-columns: minmax(0, 1fr) minmax(230px, 38%); grid-template-rows: minmax(0, 1fr); }
+  .hint { display: none; }
+}
+
+/* Fingers: bigger targets. Tapping a part's name toggles it. */
+@media (pointer: coarse) {
+  button { min-height: 40px; font-size: 14px; padding: 6px 14px; touch-action: manipulation; }
+  .views button { opacity: 0.92; }
+  .bhead { min-height: 44px; font-size: 0.85rem; }
+  .tools { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+  .tools button { font-size: 12px; padding: 4px 2px; line-height: 1.2; }
+  .bbody { margin-left: 0; padding-left: 8px; }
+  .tree ul { margin-left: 6px; padding-left: 8px; }
+  .trow { grid-template-columns: 34px 26px 12px minmax(0, 1fr); min-height: 48px; gap: 6px; padding: 0; }
+  .trow label { align-self: stretch; display: flex; flex-direction: column; justify-content: center; }
+  .twisty { width: 34px; height: 48px; min-height: 48px; padding: 0; font-size: 18px; }
+  .part { min-height: 48px; }
+  .trow input, .part input, .toggle input { width: 24px; height: 24px; }
+  .toggle { min-height: 44px; gap: 12px; }
+  .trow .dim, .part .dim { font-size: 11.5px; }
+  input[type="range"] { height: 36px; }
+  .bedrow input[type="number"] { font-size: 16px; min-height: 40px; }  /* 16px stops iOS zooming in on focus */
+}

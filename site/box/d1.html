@@ -1,3 +1,6 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Morse Key Box D1</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -109,6 +112,7 @@
     #view { height: 62vh; min-height: 320px; }
   }
 </style>
+<link rel="stylesheet" href="viewer-mobile.css">
 
 <div class="wrap">
   <header>
@@ -464,3 +468,4 @@ document.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click'
 document.getElementById('loading').remove();
 (function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
 </script>
+<script src="viewer-mobile.js"></script>
